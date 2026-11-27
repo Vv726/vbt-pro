@@ -1,0 +1,2947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VBT Pro — 双模 IMU + CV 速度力量训练与运动表现平台</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .font-mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+    /* Dark theme variables */
+    body.theme-dark {
+      background-color: #090d16;
+      color: #f1f5f9;
+    }
+    body.theme-light {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .glass-dark {
+      background: linear-gradient(145deg, rgba(20, 27, 42, 0.92), rgba(13, 18, 30, 0.96));
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+    .card-light {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+    }
+
+    .rep-bar-gradient {
+      background: linear-gradient(180deg, #10b981 0%, #34d399 25%, #f59e0b 65%, #ef4444 100%);
+    }
+
+    /* Pulse dot */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.6); opacity: 0; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: inherit;
+      animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    /* Wheel selector hover */
+    .wheel-spoke {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .wheel-spoke:hover {
+      filter: brightness(1.25);
+    }
+
+    /* Toast animation */
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.22s ease forwards;
+    }
+  </style>
+</head>
+<body class="theme-dark min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header id="top-header" class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#0b101d]/95 backdrop-blur-md transition-colors">
+    <div class="max-w-[1480px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <!-- Brand + Mobile menu -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="btn-mobile-menu" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-800/60" title="菜单">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="flex items-center gap-2 cursor-pointer" data-nav="dashboard">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <i data-lucide="activity" class="w-5 h-5 text-slate-950 stroke-[2.5]"></i>
+          </div>
+          <div class="leading-tight hidden sm:block">
+            <div class="font-extrabold text-sm tracking-tight flex items-center gap-1.5">
+              <span>VBT PRO</span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">IMU+CV</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Nav Tabs (Desktop) -->
+      <nav id="desktop-nav" class="hidden lg:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-800/80">
+        <button data-nav="dashboard" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i><span>首页仪表盘</span>
+        </button>
+        <button data-nav="library" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+          <i data-lucide="dumbbell" class="w-3.5 h-3.5"></i><span>动作库与测试</span>
+        </button>
+        <button data-nav="execute" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+          <i data-lucide="gauge" class="w-3.5 h-3.5"></i><span>训练执行引擎</span>
+        </button>
+        <button data-nav="periodization" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+          <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i><span>周期排课</span>
+        </button>
+        <button data-nav="history" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+          <i data-lucide="line-chart" class="w-3.5 h-3.5"></i><span>历史复盘</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls: Data Source, Athlete, Role, Theme -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Data source switcher [IMU] [CV] [Auto] -->
+        <div class="hidden xl:flex items-center bg-slate-900/80 border border-slate-700/70 rounded-lg p-0.5 text-[11px] font-semibold" id="source-switcher">
+          <button data-source="IMU" class="src-btn px-2 py-1 rounded-md transition">IMU</button>
+          <button data-source="CV" class="src-btn px-2 py-1 rounded-md transition">CV</button>
+          <button data-source="Auto" class="src-btn px-2 py-1 rounded-md transition">Auto</button>
+        </div>
+
+        <!-- Role Toggle -->
+        <button id="btn-role-toggle" class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-700/70 bg-slate-800/60 hover:bg-slate-700/60 transition" title="切换教练/运动员视角">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span id="role-label">教练端</span>
+        </button>
+
+        <!-- Athlete Selector -->
+        <div class="relative">
+          <select id="athlete-select" class="appearance-none pl-2.5 pr-7 py-1.5 rounded-lg text-xs font-semibold border border-slate-700/70 bg-slate-800/70 text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+            <option value="ath1">张伟 · 93.0kg</option>
+            <option value="ath2">李明 · 82.5kg</option>
+            <option value="ath3">王芳 · 64.0kg</option>
+          </select>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none opacity-70"></i>
+        </div>
+
+        <!-- TTS Voice Toggle -->
+        <button id="btn-tts-toggle" class="p-1.5 rounded-lg border border-slate-700/70 bg-slate-800/60 hover:bg-slate-700/60 transition" title="语音播报开关 (TTS)">
+          <i id="tts-icon" data-lucide="volume-2" class="w-4 h-4 text-emerald-400"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-nav" class="hidden lg:hidden border-t border-slate-800/80 px-3 py-2 bg-[#0b101d] space-y-1">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+        <button data-nav="dashboard" class="nav-tab-m px-2.5 py-2 rounded-lg text-xs font-semibold text-left flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>首页仪表盘
+        </button>
+        <button data-nav="library" class="nav-tab-m px-2.5 py-2 rounded-lg text-xs font-semibold text-left flex items-center gap-1.5">
+          <i data-lucide="dumbbell" class="w-3.5 h-3.5"></i>动作库与测试
+        </button>
+        <button data-nav="execute" class="nav-tab-m px-2.5 py-2 rounded-lg text-xs font-semibold text-left flex items-center gap-1.5">
+          <i data-lucide="gauge" class="w-3.5 h-3.5"></i>训练执行引擎
+        </button>
+        <button data-nav="periodization" class="nav-tab-m px-2.5 py-2 rounded-lg text-xs font-semibold text-left flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>周期排课
+        </button>
+        <button data-nav="history" class="nav-tab-m px-2.5 py-2 rounded-lg text-xs font-semibold text-left flex items-center gap-1.5">
+          <i data-lucide="line-chart" class="w-3.5 h-3.5"></i>历史复盘
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main id="app-root" class="flex-1 w-full max-w-[1480px] mx-auto px-3 sm:px-5 py-4 sm:py-5">
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="app-view space-y-5">
+      <!-- Top Hero Strip: Multi-Athlete Switcher & Device Status -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Athlete Switcher & Trend -->
+        <div class="lg:col-span-2 glass-dark rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400">多人训练工作台 · <span id="dash-role-badge">教练模式</span></div>
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">欢迎回来，<span id="dash-athlete-name">张伟</span></h1>
+            </div>
+            <div class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-2">
+              <i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i>
+              <div>
+                <div class="text-[11px] text-slate-400">最近成绩趋势</div>
+                <div class="text-sm font-bold text-emerald-400 font-mono-num" id="dash-trend-text">Trending faster ▲102%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Athlete Avatar Switcher -->
+          <div>
+            <div class="text-xs text-slate-400 mb-2 font-medium">快速切换运动员头像（多人同步训练）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="dash-athlete-cards"></div>
+          </div>
+        </div>
+
+        <!-- Dual-Mode Device Status Card -->
+        <div class="glass-dark rounded-2xl p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">双模设备连接状态</span>
+            <span class="text-[11px] font-mono-num px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" id="dash-source-badge">Auto 双模融合</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <!-- IMU Sensor -->
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="relative w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot"></div>
+                <div>
+                  <div class="text-xs font-bold font-mono-num">IMU #8111 Connected</div>
+                  <div class="text-[11px] text-slate-400">蓝牙 5.0 · 200Hz · 40cm ROM 滤波</div>
+                </div>
+              </div>
+              <div class="text-right font-mono-num">
+                <div class="text-xs font-bold text-emerald-400">94%</div>
+                <div class="text-[10px] text-slate-500">-42 dBm</div>
+              </div>
+            </div>
+
+            <!-- Visual CV -->
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="relative w-2.5 h-2.5 rounded-full bg-cyan-400 pulse-dot"></div>
+                <div>
+                  <div class="text-xs font-bold">视觉 CV 就绪 · MediaPipe</div>
+                  <div class="text-[11px] text-slate-400">120 FPS · 杠铃片 45cm 尺度已标定</div>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">READY</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-slate-800/80 text-[11px] text-slate-400">
+            <span>时间戳硬件同步误差</span>
+            <span class="font-mono-num text-emerald-400 font-semibold">&lt; 1.2 ms</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Plan + Quick Launch 4 Modes -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Today's Training Plan Card -->
+        <div class="glass-dark rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">今日训练计划</span>
+              <h2 class="text-lg font-bold mt-1.5" id="dash-today-title">Day 16 · Strength &amp; Power</h2>
+              <p class="text-xs text-slate-400 mt-0.5" id="dash-today-meta">预计耗时 75 min · 3 个核心项目</p>
+            </div>
+            <button data-nav="periodization" class="text-xs text-cyan-400 hover:text-cyan-300 font-semibold">查看课表 →</button>
+          </div>
+
+          <div class="space-y-2" id="dash-today-list"></div>
+
+          <button id="btn-dash-quickstart" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition">
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            <span>快速开始今日 VBT 训练</span>
+          </button>
+        </div>
+
+        <!-- 4 Core Execution Engine Launch Cards -->
+        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="glass-dark rounded-2xl p-4 hover:border-emerald-500/60 transition cursor-pointer group" data-launch-exec="vbt">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition">
+                <i data-lucide="gauge" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[11px] font-mono-num text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Enode + GymAware</span>
+            </div>
+            <h3 class="font-bold text-base">A. VBT 力量训练模式</h3>
+            <p class="text-xs text-slate-400 mt-1">实时环形速度仪表盘、逐次渐变柱状图、TTS 语音播报、全屏反馈卡片与毫秒级 4 维生物力学曲线。</p>
+            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs">
+              <span class="text-slate-400">当前动作：<strong class="text-slate-200">Clean pull</strong></span>
+              <span class="text-emerald-400 font-semibold group-hover:translate-x-0.5 transition">进入训练 →</span>
+            </div>
+          </div>
+
+          <div class="glass-dark rounded-2xl p-4 hover:border-cyan-500/60 transition cursor-pointer group" data-launch-exec="sprint">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-105 transition">
+                <i data-lucide="zap" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[11px] font-mono-num text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full">IMU + CV 120FPS</span>
+            </div>
+            <h3 class="font-bold text-base">B. 冲刺跑与 505 变向测试</h3>
+            <p class="text-xs text-slate-400 mt-1">0-10/20/30m 分段计时、505 折返减速/再加速、CV 骨骼与步幅/触地时间叠加、视频曲线时间轴同步。</p>
+            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs">
+              <span class="text-slate-400">峰值速度：<strong class="text-amber-400 font-mono-num">7.08 m/s ★</strong></span>
+              <span class="text-cyan-400 font-semibold group-hover:translate-x-0.5 transition">进入测试 →</span>
+            </div>
+          </div>
+
+          <div class="glass-dark rounded-2xl p-4 hover:border-indigo-500/60 transition cursor-pointer group" data-launch-exec="jump">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition">
+                <i data-lucide="arrow-up-circle" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[11px] font-mono-num text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full">CMJ / DJ</span>
+            </div>
+            <h3 class="font-bold text-base">C. 跳跃测试模式 (CMJ / DJ)</h3>
+            <p class="text-xs text-slate-400 mt-1">实时高度标尺叠加、起跳/落地帧快速跳转、高度/RSI/冲量/腾空时间自动解算与多次跳跃横向对比。</p>
+            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs">
+              <span class="text-slate-400">当前 PB：<strong class="text-emerald-400 font-mono-num">32.2 cm (100%)</strong></span>
+              <span class="text-indigo-400 font-semibold group-hover:translate-x-0.5 transition">进入测试 →</span>
+            </div>
+          </div>
+
+          <div class="glass-dark rounded-2xl p-4 hover:border-amber-500/60 transition cursor-pointer group" data-nav="history">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-105 transition">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[11px] font-mono-num text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">L-V 回归外推</span>
+            </div>
+            <h3 class="font-bold text-base">D. 历史复盘与 L-V 负荷-速度分析</h3>
+            <p class="text-xs text-slate-400 mt-1">浅色报告视图、6 宫格课次总结、L-V 线性回归外推 MVT 估算 e1RM、固定负重历史散点与自定义图表。</p>
+            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs">
+              <span class="text-slate-400">最新 e1RM：<strong class="text-emerald-400 font-mono-num">198.6 kg (+3.5%)</strong></span>
+              <span class="text-amber-400 font-semibold group-hover:translate-x-0.5 transition">查看报告 →</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Session Telemetry Summary -->
+      <div class="glass-dark rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm flex items-center gap-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-emerald-400"></i>
+            <span>核心算法与生物力学指标实时监控参考</span>
+          </h3>
+          <span class="text-[11px] text-slate-400">精度标准：速度 0.00 m/s · 功率 0 W · e1RM 0.0 kg · RSI 0.00</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 text-center">
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+            <div class="text-[11px] text-slate-400">最近均速 (MV)</div>
+            <div class="text-lg font-extrabold font-mono-num text-emerald-400 mt-0.5">0.69 m/s</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+            <div class="text-[11px] text-slate-400">速度损失率 (VL)</div>
+            <div class="text-lg font-extrabold font-mono-num text-amber-400 mt-0.5">11.8%</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+            <div class="text-[11px] text-slate-400">峰值功率 (PP)</div>
+            <div class="text-lg font-extrabold font-mono-num text-cyan-400 mt-0.5">1,976 W</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+            <div class="text-[11px] text-slate-400">CMJ 高度</div>
+            <div class="text-lg font-extrabold font-mono-num text-indigo-400 mt-0.5">32.2 cm</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+            <div class="text-[11px] text-slate-400">505 折返耗时</div>
+            <div class="text-lg font-extrabold font-mono-num text-rose-400 mt-0.5">2.57 s</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+            <div class="text-[11px] text-slate-400">本周总吨位</div>
+            <div class="text-lg font-extrabold font-mono-num text-slate-100 mt-0.5">8,420 kg</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: EXERCISE LIBRARY ==================== -->
+    <section id="view-library" class="app-view hidden space-y-4">
+      <div class="glass-dark rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-extrabold">动作库与测试中心</h1>
+            <p class="text-xs text-slate-400 mt-0.5">涵盖 VBT 力量动作、冲刺跑、CMJ/DJ 跳跃与 505 变向测试，支持 L-V 曲线参考与自定义扩展</p>
+          </div>
+          <button id="btn-open-custom-ex" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>新增自定义动作</span>
+          </button>
+        </div>
+
+        <!-- Category Tabs & Search -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-1.5" id="lib-tabs">
+            <button data-cat="All" class="lib-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">All</button>
+            <button data-cat="Favorites" class="lib-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Favorites</button>
+            <button data-cat="Custom" class="lib-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Custom</button>
+            <button data-cat="力量(VBT)" class="lib-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">力量 (VBT)</button>
+            <button data-cat="冲刺跑" class="lib-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">冲刺跑</button>
+            <button data-cat="跳跃" class="lib-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">跳跃</button>
+            <button data-cat="505测试" class="lib-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">505 测试</button>
+          </div>
+          <div class="relative w-full md:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="lib-search" type="text" placeholder="搜索动作名称、肌肉群或测试..." class="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid + Detail Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div id="lib-grid" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <!-- Selected Exercise Detail Card -->
+        <div id="lib-detail" class="glass-dark rounded-2xl p-5 space-y-4 h-fit sticky top-20">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: TRAINING EXECUTION ENGINE (DARK) ==================== -->
+    <section id="view-execute" class="app-view hidden space-y-4">
+      <!-- Execution Sub-Mode Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0f1626] border border-slate-800 rounded-2xl p-2">
+        <div class="flex flex-wrap items-center gap-1" id="exec-subtabs">
+          <button data-sub="vbt" class="exec-subtab px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="gauge" class="w-3.5 h-3.5"></i><span>VBT 力量训练</span>
+          </button>
+          <button data-sub="fullscreen" class="exec-subtab px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span>单次全屏反馈</span>
+          </button>
+          <button data-sub="biomech" class="exec-subtab px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="waves" class="w-3.5 h-3.5"></i><span>生物力学曲线 (ms)</span>
+          </button>
+          <button data-sub="sprint" class="exec-subtab px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i><span>冲刺跑 &amp; 505 测试</span>
+          </button>
+          <button data-sub="jump" class="exec-subtab px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="arrow-up-circle" class="w-3.5 h-3.5"></i><span>CMJ / DJ 跳跃测试</span>
+          </button>
+        </div>
+        <div class="hidden md:flex items-center gap-2 text-[11px] font-mono-num px-2 text-slate-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="exec-sensor-text">GA#8111 Connected · IMU Sync</span>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 3A: VBT STRENGTH TRAINING DASHBOARD (Left-Center-Right + Bottom) -->
+      <div id="exec-vbt" class="exec-panel">
+        <div class="rounded-3xl bg-[#070a11] border border-slate-800/90 shadow-2xl overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 sm:p-6">
+            <!-- LEFT COLUMN: Exercise, Sets, Load, Rest & ROM -->
+            <div class="lg:col-span-3 flex flex-col justify-between gap-4">
+              <!-- Top-left: Exercise & e1RM -->
+              <div>
+                <div class="flex items-center justify-between">
+                  <h2 id="vbt-ex-name" class="text-2xl sm:text-3xl font-black tracking-tight text-white">Clean pull</h2>
+                  <span class="text-[10px] font-mono-num px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">VBT</span>
+                </div>
+                <div class="text-xs font-mono-num text-slate-400 mt-0.5">e1RM: <span id="vbt-e1rm" class="text-slate-200 font-bold">137.7kg</span></div>
+              </div>
+
+              <!-- Set Cards -->
+              <div class="space-y-2" id="vbt-sets-list"></div>
+
+              <!-- Current Weight Control -->
+              <div class="rounded-2xl bg-[#0f1624] border border-slate-800 p-3.5">
+                <div class="text-[10px] font-bold tracking-widest uppercase text-slate-400 text-center">CURRENT</div>
+                <div class="flex items-center justify-between gap-2 mt-1.5">
+                  <button id="btn-weight-minus" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl flex items-center justify-center transition active:scale-95">−</button>
+                  <div class="text-center">
+                    <span id="vbt-current-kg" class="text-3xl font-black font-mono-num text-white">55</span>
+                    <span class="text-xs text-slate-400 ml-0.5">kg</span>
+                    <div id="vbt-pct-e1rm" class="text-[11px] font-mono-num text-cyan-400 font-semibold">40% e1RM</div>
+                  </div>
+                  <button id="btn-weight-plus" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xl flex items-center justify-center transition active:scale-95">+</button>
+                </div>
+              </div>
+
+              <!-- Bottom-left: Rest Timer & ROM Filter -->
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <button id="btn-rest-toggle" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 hover:border-cyan-500/60 transition" title="点击开始/暂停组间休息倒计时">
+                  <i data-lucide="timer" class="w-4 h-4 text-cyan-400"></i>
+                  <span id="vbt-rest-timer" class="text-xl font-black font-mono-num text-white">0:00</span>
+                </button>
+                <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                  <span>ROM Filter:</span>
+                  <select id="vbt-rom-select" class="bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-xs font-mono-num text-slate-200 focus:outline-none">
+                    <option value="20">20cm</option>
+                    <option value="30">30cm</option>
+                    <option value="40" selected>40cm</option>
+                    <option value="50">50cm</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- CENTER COLUMN: Live Radial Velocity Gauge + Actions -->
+            <div class="lg:col-span-5 flex flex-col items-center justify-between py-1">
+              <div class="relative w-full max-w-[320px] aspect-square flex items-center justify-center">
+                <canvas id="vbt-gauge-canvas" width="340" height="340" class="w-full h-full"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <div class="flex items-baseline">
+                    <span id="vbt-live-vel" class="text-6xl sm:text-7xl font-black font-mono-num tracking-tight text-white">0.67</span>
+                    <span class="text-base font-bold text-slate-400 ml-1">m/s</span>
+                  </div>
+                  <div class="text-xs font-mono-num text-slate-400 mt-1" id="vbt-gauge-scale">0~1.50 AUTO</div>
+                  <div class="mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" id="vbt-loss-badge">Loss: 11.8%</div>
+                </div>
+              </div>
+
+              <!-- REPS & BAR LBS Readout -->
+              <div class="w-full max-w-[340px] grid grid-cols-2 gap-4 text-center py-2 border-y border-slate-800/80">
+                <div>
+                  <div class="text-[11px] font-bold tracking-widest text-slate-500">REPS</div>
+                  <div id="vbt-rep-count" class="text-3xl font-black font-mono-num text-white">6</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold tracking-widest text-slate-500">BAR</div>
+                  <div class="text-3xl font-black font-mono-num text-white"><span id="vbt-bar-lbs">121.25</span> <span class="text-xs font-semibold text-slate-500">LBS</span></div>
+                </div>
+              </div>
+
+              <!-- Interactive Simulation Controls -->
+              <div class="w-full max-w-[380px] flex flex-wrap items-center justify-center gap-2 mt-3">
+                <button id="btn-sim-rep" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 active:scale-95 transition">
+                  <i data-lucide="play-circle" class="w-4 h-4"></i>
+                  <span>模拟完成 1 次动作</span>
+                </button>
+                <button id="btn-open-fs-card" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 transition" title="切换单次全屏大屏反馈">
+                  <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+                  <span>全屏卡片</span>
+                </button>
+                <button id="btn-reset-set" class="py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-700 hover:border-rose-500/60 text-slate-300 font-bold text-xs transition" title="清空本组重新开始">
+                  重置本组
+                </button>
+              </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Vertical Gradient Bars + Radial Wheel Exercise Selector -->
+            <div class="lg:col-span-4 flex flex-col justify-between gap-4">
+              <!-- Rep Bar Chart -->
+              <div class="rounded-2xl bg-[#0d1320] border border-slate-800/90 p-4 relative">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">逐次速度柱状图（点击查看曲线）</span>
+                  <span id="vbt-avg-badge" class="text-xs font-mono-num font-bold px-2 py-0.5 rounded bg-slate-800 text-white border border-slate-600">AV: 0.69</span>
+                </div>
+                <div class="relative h-44 flex items-end justify-around gap-2 pt-5 pb-1 px-1" id="vbt-rep-bars">
+                  <!-- Populated dynamically -->
+                </div>
+                <!-- Average dashed line overlay -->
+                <div id="vbt-avg-line" class="pointer-events-none absolute left-4 right-4 border-t border-dashed border-slate-300/70 transition-all" style="bottom: 100px;"></div>
+              </div>
+
+              <!-- Radial / Wheel Exercise Quick Switcher (1 Deadlift, 2 Trap Bar, 3 Bench Press, 4 Squat) -->
+              <div class="rounded-2xl bg-[#0d1320] border border-slate-800/90 p-3.5">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">快速动作轮盘选择器</span>
+                  <span class="text-[10px] text-cyan-400">点击切换动作</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2" id="vbt-wheel-selector">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTTOM STATUS BAR: Sensor Status + Mini Horizontal Drift Axis -->
+          <div class="px-4 sm:px-6 py-2.5 bg-[#05080f] border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 font-mono-num text-slate-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="vbt-bottom-sensor">GA#8111 Connected · IMU Sync</span>
+            </div>
+            <!-- Mini Horizontal Offset Axis -->
+            <div class="flex items-center gap-3">
+              <span class="text-[10px] text-slate-500 font-mono-num">水平偏移 (X/Y)</span>
+              <canvas id="vbt-drift-canvas" width="160" height="28" class="rounded bg-slate-900/80 border border-slate-800"></canvas>
+              <span id="vbt-drift-val" class="text-[11px] font-mono-num text-cyan-400">+1.4 cm</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 3B: SINGLE-REP FULLSCREEN FEEDBACK CARD (Enode Pro style) -->
+      <div id="exec-fullscreen" class="exec-panel hidden">
+        <div class="rounded-3xl bg-black border border-slate-800 shadow-2xl p-5 sm:p-8 max-w-4xl mx-auto">
+          <!-- Top Rest Timer Bar -->
+          <div class="flex items-center justify-between pb-4 border-b border-slate-900">
+            <button data-sub-jump="vbt" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>返回仪表盘</span>
+            </button>
+            <div class="flex items-center gap-2">
+              <span id="fs-timer" class="text-3xl sm:text-4xl font-black font-mono-num text-white tracking-wider">0:03.0</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            </div>
+            <button id="btn-fs-next-rep" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold text-emerald-300">
+              + 模拟下一次
+            </button>
+          </div>
+
+          <!-- 2x2 High-Contrast Metrics Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-7 text-center">
+            <div class="p-4 rounded-2xl bg-[#0a0c10] border border-slate-900">
+              <div class="text-xs font-bold tracking-[0.2em] text-slate-400 uppercase">PEAK VELOCITY</div>
+              <div class="mt-2 font-mono-num font-black text-5xl sm:text-6xl text-white">
+                <span id="fs-peak-vel">4.4</span><span class="text-2xl text-slate-400 ml-1">m/s</span>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#0a0c10] border border-slate-900">
+              <div class="text-xs font-bold tracking-[0.2em] text-slate-400 uppercase">PEAK POWER</div>
+              <div class="mt-2 font-mono-num font-black text-5xl sm:text-6xl text-white">
+                <span id="fs-peak-power">5,653</span><span class="text-2xl text-slate-400 ml-1">W</span>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#0a0c10] border border-slate-900">
+              <div class="text-xs font-bold tracking-[0.2em] text-slate-400 uppercase">PEAK RFD</div>
+              <div class="mt-2 font-mono-num font-black text-5xl sm:text-6xl text-white">
+                <span id="fs-peak-rfd">5,626</span><span class="text-2xl text-slate-400 ml-1">N/s</span>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#0a0c10] border border-slate-900">
+              <div class="text-xs font-bold tracking-[0.2em] text-slate-400 uppercase">AVG. VELOCITY</div>
+              <div class="mt-2 font-mono-num font-black text-5xl sm:text-6xl text-white">
+                <span id="fs-avg-vel">2.43</span><span class="text-2xl text-slate-400 ml-1">m/s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom: TRAJECTORY SAGITTAL -->
+          <div class="rounded-2xl bg-[#0c0f15] border border-slate-800/90 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold tracking-widest text-slate-400 uppercase">TRAJECTORY SAGITTAL</span>
+              <span class="text-[11px] font-mono-num text-rose-400">矢状面杠铃轨迹 · 黑点为起点</span>
+            </div>
+            <div class="w-full h-40">
+              <canvas id="fs-trajectory-canvas" width="760" height="160" class="w-full h-full rounded-xl"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 3C: BIOMECHANICS CURVE BREAKDOWN (Vitruve Repetition 1C style) -->
+      <div id="exec-biomech" class="exec-panel hidden">
+        <div class="rounded-3xl bg-[#0a0e17] border border-slate-800 shadow-2xl overflow-hidden">
+          <!-- Header -->
+          <div class="px-5 py-3.5 bg-[#0e1422] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button data-sub-jump="vbt" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              </button>
+              <div>
+                <h2 id="bio-title" class="text-base font-extrabold text-white">Repetition 1C (Concentric Phase)</h2>
+                <div class="text-[11px] text-slate-400">毫秒级 4 维同步生物力学拆解 · 移动鼠标或拖动准星查看任意时刻精确数值</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-700">
+                <span class="text-slate-400">时间轴缩放</span>
+                <input id="bio-zoom" type="range" min="1" max="2.5" step="0.25" value="1" class="w-24 accent-emerald-400 cursor-pointer" />
+                <span id="bio-zoom-label" class="font-mono-num text-emerald-400 font-bold">1.0x</span>
+              </div>
+              <div class="font-mono-num bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-700 text-cyan-300">
+                时刻：<span id="bio-cursor-ms" class="font-bold">210 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Body: Left 1C~6C tabs + 4 Synchronized Charts -->
+          <div class="flex flex-col sm:flex-row">
+            <!-- Left Vertical Rep Tabs -->
+            <div id="bio-rep-tabs" class="sm:w-16 bg-[#070a11] border-b sm:border-b-0 sm:border-r border-slate-800 p-2 flex sm:flex-col gap-1.5 overflow-x-auto">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- 4 Stacked Synchronized Charts -->
+            <div class="flex-1 p-4 space-y-3" id="bio-charts-wrap">
+              <!-- Readout Strip -->
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-mono-num">
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-emerald-500/30">
+                  <div class="text-[10px] text-slate-400">Position 位移</div>
+                  <div id="bio-val-pos" class="font-bold text-emerald-400 text-sm">27.4 cm</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/30">
+                  <div class="text-[10px] text-slate-400">Velocity 速度</div>
+                  <div id="bio-val-vel" class="font-bold text-cyan-400 text-sm">1.42 m/s</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-rose-500/30">
+                  <div class="text-[10px] text-slate-400">Acceleration 加速度</div>
+                  <div id="bio-val-acc" class="font-bold text-rose-400 text-sm">3.8 m/s²</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-indigo-500/30">
+                  <div class="text-[10px] text-slate-400">Force 力量</div>
+                  <div id="bio-val-force" class="font-bold text-indigo-400 text-sm">642 N</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-amber-500/30 col-span-2 sm:col-span-1">
+                  <div class="text-[10px] text-slate-400">Power 功率</div>
+                  <div id="bio-val-power" class="font-bold text-amber-400 text-sm">538 W</div>
+                </div>
+              </div>
+
+              <div class="relative rounded-2xl bg-[#0d121d] border border-slate-800/90 p-2 select-none">
+                <canvas id="bio-canvas" width="960" height="520" class="w-full h-[460px] sm:h-[520px] cursor-crosshair block"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 3D: SPRINT & 505 AGILITY TEST (Metric VBT style) -->
+      <div id="exec-sprint" class="exec-panel hidden">
+        <div class="rounded-3xl bg-[#080c14] border border-slate-800 shadow-2xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Left: Video + CV Skeleton + IMU Waveform -->
+          <div class="lg:col-span-7 flex flex-col gap-3">
+            <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1522]">
+              <!-- Top Overlay Badges -->
+              <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <span class="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur text-[11px] font-mono-num text-slate-200 border border-slate-700/80">● CAMERA: 120 FPS</span>
+                <span class="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur text-[11px] font-mono-num text-emerald-400 border border-emerald-500/40">● IMU: CONNECTED</span>
+              </div>
+              <canvas id="sprint-video-canvas" width="680" height="360" class="w-full h-[280px] sm:h-[340px] block"></canvas>
+            </div>
+
+            <!-- Frame Scrubber & Quick Jump Controls -->
+            <div class="rounded-2xl bg-[#0f1624] border border-slate-800 p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <button id="btn-sprint-play" class="w-8 h-8 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center justify-center transition">
+                    <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                  </button>
+                  <div class="font-mono-num text-xs sm:text-sm font-bold text-white">
+                    <span id="sprint-time-label">0:02.400</span>
+                    <span class="text-slate-400 font-normal ml-1">/ FRAME <span id="sprint-frame-label">66</span> OF 108</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-sprint-contact" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition">CONTACT 触地帧</button>
+                  <button id="btn-sprint-turn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">QUICK-JUMP 折返点</button>
+                </div>
+              </div>
+
+              <input id="sprint-scrubber" type="range" min="1" max="108" value="66" class="w-full accent-cyan-400 cursor-pointer" />
+
+              <!-- Synchronized IMU Waveform -->
+              <div class="pt-1">
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono-num mb-1">
+                  <span>IMU 三轴合加速度波形 (200Hz 同步)</span>
+                  <span id="sprint-contact-info" class="text-cyan-400">L 183ms / R 202ms · STRIDE: 1.32m</span>
+                </div>
+                <canvas id="sprint-imu-canvas" width="660" height="54" class="w-full h-12 rounded-lg bg-[#070a11] border border-slate-800 block"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Sprint Splits + 505 COD + Velocity-Acceleration Curve -->
+          <div class="lg:col-span-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-black tracking-tight text-white">SPRINT &amp; 505 AGILITY</h2>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">LIVE TEST</span>
+                  <button id="btn-sprint-mode" class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/30 transition">DUAL-MODE: IMU + CV</button>
+                </div>
+              </div>
+              <button id="btn-sprint-sim" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition">重新模拟测试</button>
+            </div>
+
+            <!-- Split Time Cards -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="p-2.5 rounded-xl bg-[#0f1624] border border-slate-800">
+                <div class="text-[10px] text-slate-400 font-bold">0-10 M</div>
+                <div id="sp-10m" class="text-lg font-black font-mono-num text-white mt-0.5">2.18s</div>
+                <div class="text-[10px] text-slate-500 font-mono-num">(PB 1.83s)</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-[#0f1624] border border-slate-800">
+                <div class="text-[10px] text-slate-400 font-bold">0-20 M</div>
+                <div id="sp-20m" class="text-lg font-black font-mono-num text-white mt-0.5">3.73s</div>
+                <div class="text-[10px] text-slate-500 font-mono-num">分段 1.55s</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/40">
+                <div class="text-[10px] text-amber-300 font-bold">0-30 M</div>
+                <div id="sp-30m" class="text-lg font-black font-mono-num text-white mt-0.5">5.18s</div>
+                <div class="text-[10px] font-bold text-amber-400">★ NEW BEST!</div>
+              </div>
+            </div>
+
+            <!-- 505 COD 10m Split -->
+            <div class="p-3 rounded-xl bg-[#0f1624] border border-slate-800">
+              <div class="text-xs font-extrabold text-cyan-300 mb-2">505 COD · 10m SPLIT（折返减速与再加速）</div>
+              <div class="grid grid-cols-3 gap-2 text-center font-mono-num">
+                <div class="p-2 rounded-lg bg-slate-900/90">
+                  <div class="text-[10px] text-slate-400">DECELERATION</div>
+                  <div id="sp-decel" class="text-sm font-black text-rose-400 mt-0.5">1.15s</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90">
+                  <div class="text-[10px] text-slate-400">RE-ACCELERATION</div>
+                  <div id="sp-reaccel" class="text-sm font-black text-emerald-400 mt-0.5">1.42s</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90">
+                  <div class="text-[10px] text-slate-400">505 变向总计</div>
+                  <div id="sp-cod-total" class="text-sm font-black text-white mt-0.5">2.57s</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Velocity-Acceleration Curve -->
+            <div class="p-3 rounded-xl bg-[#0f1624] border border-slate-800 flex-1 flex flex-col">
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <span class="font-bold text-slate-300">速度-加速曲线（点击曲线跳转视频帧）</span>
+                <span class="font-mono-num text-cyan-400">Drive ends (1.4s) · 8 strides</span>
+              </div>
+              <div class="relative h-40 w-full">
+                <canvas id="sprint-curve-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Peak Velocity Banner -->
+            <div class="p-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-slate-900 to-cyan-500/15 border border-amber-500/40 flex items-center justify-between">
+              <div class="text-xs font-extrabold tracking-wider text-slate-200">PEAK VELOCITY</div>
+              <div class="flex items-center gap-2">
+                <span id="sp-peak-vel" class="text-xl font-black font-mono-num text-cyan-300">7.08 m/s</span>
+                <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">★ NEW BEST!</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 3E: CMJ / DJ JUMP TEST (Metric VBT Jumps style) -->
+      <div id="exec-jump" class="exec-panel hidden">
+        <div class="rounded-3xl bg-[#080c14] border border-slate-800 shadow-2xl p-4 sm:p-5 space-y-4">
+          <!-- Top Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+              <h2 class="text-lg font-black text-white">CMJ / DJ Jump Test</h2>
+              <div class="flex bg-slate-900 border border-slate-700 rounded-lg p-0.5 text-xs font-bold">
+                <button data-jtype="CMJ" class="jtype-btn px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950">CMJ 反向跳</button>
+                <button data-jtype="DJ" class="jtype-btn px-2.5 py-1 rounded-md text-slate-400">DJ 跳深</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span id="jump-athlete-info" class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono-num text-slate-200">Athlete · 93.0 kg</span>
+              <button id="btn-sim-jump" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">+ 模拟新一次跳跃</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left: Jump Video Canvas + Real-time Ruler -->
+            <div class="lg:col-span-6 flex flex-col gap-3">
+              <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1320]">
+                <canvas id="jump-video-canvas" width="580" height="380" class="w-full h-[320px] sm:h-[360px] block"></canvas>
+                <!-- Quick Jump Markers Overlay -->
+                <div class="absolute bottom-12 left-3 right-3 flex items-center justify-between gap-2">
+                  <button id="btn-jump-takeoff" class="px-3 py-1.5 rounded-xl bg-black/75 hover:bg-emerald-500/30 border border-emerald-500/50 text-left backdrop-blur transition">
+                    <div class="text-[10px] text-emerald-400 font-bold">Takeoff 起跳帧</div>
+                    <div id="jump-takeoff-t" class="text-xs font-mono-num font-bold text-white">0:01.783</div>
+                  </button>
+                  <button id="btn-jump-landing" class="px-3 py-1.5 rounded-xl bg-black/75 hover:bg-cyan-500/30 border border-cyan-500/50 text-left backdrop-blur transition">
+                    <div class="text-[10px] text-cyan-400 font-bold">Landing 落地帧</div>
+                    <div id="jump-landing-t" class="text-xs font-mono-num font-bold text-white">0:02.295</div>
+                  </button>
+                </div>
+                <!-- Bottom Playback Bar -->
+                <div class="bg-[#070a11]/95 px-4 py-2 flex items-center justify-between border-t border-slate-800">
+                  <button id="btn-jump-reset" class="text-slate-400 hover:text-white"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+                  <div class="flex items-center gap-3">
+                    <button id="btn-jump-prev" class="text-slate-300 hover:text-white"><i data-lucide="skip-back" class="w-4 h-4"></i></button>
+                    <button id="btn-jump-play" class="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center"><i data-lucide="play" class="w-4 h-4 fill-current"></i></button>
+                    <button id="btn-jump-next" class="text-slate-300 hover:text-white"><i data-lucide="skip-forward" class="w-4 h-4"></i></button>
+                  </div>
+                  <span id="jump-phase-badge" class="text-[11px] font-mono-num text-emerald-400">Apex 最高点</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: PB Ring + 4 Metrics + Multi-Jump Comparison -->
+            <div class="lg:col-span-6 flex flex-col justify-between gap-3.5">
+              <!-- Top Core Metrics Card -->
+              <div class="rounded-2xl bg-[#0f1624] border border-emerald-500/30 p-4 space-y-4">
+                <div class="flex items-center gap-5">
+                  <!-- PB Ring -->
+                  <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+                    <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="42" stroke="#1e293b" stroke-width="8" fill="none"/>
+                      <circle id="jump-pb-circle" cx="50" cy="50" r="42" stroke="#10b981" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="0"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span id="jump-pb-pct" class="text-lg font-black font-mono-num text-emerald-400">100%</span>
+                      <span class="text-[9px] text-slate-400 font-bold">OF PB</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold tracking-widest text-slate-400 uppercase">JUMP HEIGHT</div>
+                    <div class="text-4xl sm:text-5xl font-black font-mono-num text-white mt-0.5">
+                      <span id="jump-height-val">32.2</span> <span class="text-xl text-slate-400">cm</span>
+                    </div>
+                    <div class="text-xs text-slate-400 font-mono-num mt-0.5">(PB <span id="jump-pb-val">32.2</span> cm)</div>
+                  </div>
+                </div>
+
+                <!-- 4 KPI Subcards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[10px] text-slate-400">Takeoff velocity</div>
+                    <div id="jump-vel-val" class="text-base font-black font-mono-num text-white mt-0.5">2.51 m/s</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[10px] text-slate-400">Flight time</div>
+                    <div id="jump-flight-val" class="text-base font-black font-mono-num text-white mt-0.5">512 ms</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[10px] text-slate-400">RSI</div>
+                    <div id="jump-rsi-val" class="text-base font-black font-mono-num text-emerald-400 mt-0.5">0.46</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[10px] text-slate-400">Impulse</div>
+                    <div id="jump-imp-val" class="text-base font-black font-mono-num text-cyan-400 mt-0.5">234 N·s</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Multi-Jump Comparison -->
+              <div class="rounded-2xl bg-[#0f1624] border border-slate-800 p-4 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Multi-Jump Comparison</h3>
+                  <div class="flex bg-slate-900 border border-slate-700 rounded-lg p-0.5 text-[11px] font-semibold" id="jump-metric-tabs">
+                    <button data-jmetric="height" class="jmetric-btn px-2 py-0.5 rounded bg-slate-700 text-white">Height</button>
+                    <button data-jmetric="velocity" class="jmetric-btn px-2 py-0.5 rounded text-slate-400">Velocity</button>
+                    <button data-jmetric="rsi" class="jmetric-btn px-2 py-0.5 rounded text-slate-400">RSI</button>
+                    <button data-jmetric="contact" class="jmetric-btn px-2 py-0.5 rounded text-slate-400">Contact Time</button>
+                  </div>
+                </div>
+                <div id="jump-bars-list" class="space-y-2.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: PERIODIZATION & SCHEDULING (LIGHT THEME) ==================== -->
+    <section id="view-periodization" class="app-view hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Weekly Periodization Calendar -->
+        <div class="lg:col-span-7 card-light rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Weekly Periodization</h1>
+              <p class="text-xs text-slate-500 mt-0.5">点击任意日期方块编辑当日课表 · 红 Power / 绿 Capacity / 紫 Strength</p>
+            </div>
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold" id="period-span-tabs">
+              <button data-span="7" class="span-btn px-2.5 py-1 rounded-lg text-slate-600">1 Week</button>
+              <button data-span="14" class="span-btn px-2.5 py-1 rounded-lg text-slate-600">2 Weeks</button>
+              <button data-span="20" class="span-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white shadow-sm">3 Weeks</button>
+              <button data-span="28" class="span-btn px-2.5 py-1 rounded-lg text-slate-600">Month</button>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span>Power 爆发力 (≥0.75 m/s)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span>Capacity 容量累积</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-purple-600"></span>Strength 最大力量 (0.50 m/s)</span>
+          </div>
+
+          <!-- Calendar Grid -->
+          <div id="period-calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5"></div>
+        </div>
+
+        <!-- Right: Daily Workout Editor -->
+        <div class="lg:col-span-5 card-light rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200">
+              <div>
+                <div class="text-xs font-semibold text-slate-500">Daily Workout Editor</div>
+                <h2 id="editor-day-title" class="text-lg font-extrabold text-slate-900 mt-0.5">Day 16 - Strength Phase</h2>
+                <div id="editor-day-meta" class="text-xs text-slate-500 mt-0.5">Est. Duration: 75m | 3 Exercises</div>
+              </div>
+              <select id="editor-phase-select" class="text-xs font-bold rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-800 focus:outline-none">
+                <option value="Power">Power (红)</option>
+                <option value="Capacity">Capacity (绿)</option>
+                <option value="Strength" selected>Strength (紫)</option>
+              </select>
+            </div>
+
+            <!-- Exercises & Supersets List -->
+            <div id="editor-exercise-list" class="space-y-3 max-h-[460px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Editor Action Buttons -->
+          <div class="pt-3 border-t border-slate-200 space-y-2.5">
+            <div class="grid grid-cols-3 gap-2">
+              <button id="btn-ed-add-superset" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">+ 超级组</button>
+              <button id="btn-ed-duplicate" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">复制末项</button>
+              <button id="btn-ed-add-ex" class="py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ Add Exercise</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-ed-save" class="py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-extrabold transition">Save Workout</button>
+              <button id="btn-ed-publish" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm transition">Publish To Athlete</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: HISTORY REVIEW & SESSION SUMMARY (LIGHT THEME) ==================== -->
+    <section id="view-history" class="app-view hidden space-y-5">
+      <!-- Top Header + 6-Grid KPI Bar -->
+      <div class="card-light rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">History Review &amp; Session Summary</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Enode Pro 复盘 + Metric VBT 课次总结 · 自动线性回归外推 MVT (0.35 m/s) 估算 e1RM</p>
+        </div>
+        <!-- 6-Grid Session KPI -->
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="hist-kpi-grid">
+          <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div id="hk-sets" class="text-lg font-black font-mono-num text-slate-900">4</div>
+            <div class="text-[10px] font-semibold text-slate-500">Sets</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div id="hk-reps" class="text-lg font-black font-mono-num text-slate-900">14</div>
+            <div class="text-[10px] font-semibold text-slate-500">Reps</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div id="hk-vol" class="text-lg font-black font-mono-num text-slate-900">1,825 kg</div>
+            <div class="text-[10px] font-semibold text-slate-500">Volume</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div id="hk-dur" class="text-lg font-black font-mono-num text-slate-900">16 min</div>
+            <div class="text-[10px] font-semibold text-slate-500">Duration</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-center">
+            <div id="hk-prs" class="text-lg font-black font-mono-num text-amber-600">1</div>
+            <div class="text-[10px] font-semibold text-amber-700">🏆 PRs</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-center">
+            <div id="hk-vel" class="text-lg font-black font-mono-num text-sky-600">1.03 m/s</div>
+            <div class="text-[10px] font-semibold text-sky-700">Best Vel</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Split: Left Exercise Archive & Highlight | Right Charts & Set Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Column -->
+        <div class="lg:col-span-3 space-y-4">
+          <div class="card-light rounded-2xl p-4 space-y-2.5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Historical Exercise List</div>
+            <div id="hist-ex-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Session Summary Highlight -->
+          <div class="card-light rounded-2xl p-5 bg-gradient-to-br from-white to-slate-50">
+            <div class="text-xs font-bold text-slate-500">Session Summary Highlight</div>
+            <div class="text-2xl sm:text-3xl font-black font-mono-num text-slate-900 mt-2">
+              e1RM <span id="hist-highlight-e1rm">198.6kg</span>
+            </div>
+            <div id="hist-highlight-delta" class="text-xs font-bold text-emerald-600 mt-1">▲ +3.5% vs last</div>
+            <div class="mt-3 pt-3 border-t border-slate-200 text-[11px] text-slate-500 space-y-1 font-mono-num">
+              <div class="flex justify-between"><span>回归方程斜率:</span><span id="hist-slope" class="font-bold text-slate-700">-0.0068 m/s·kg</span></div>
+              <div class="flex justify-between"><span>外推 MVT 阈值:</span><span id="hist-mvt" class="font-bold text-slate-700">0.35 m/s</span></div>
+              <div class="flex justify-between"><span>拟合优度 R²:</span><span id="hist-r2" class="font-bold text-emerald-600">0.992</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Charts + Table + Add Chart -->
+        <div class="lg:col-span-9 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- L-V Curve -->
+            <div class="card-light rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">Velocity Profile (L-V Curve)</h3>
+                <span class="text-[11px] font-mono-num text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">基准 1.09 m/s · MVT 外推</span>
+              </div>
+              <div class="relative h-60 w-full">
+                <canvas id="hist-lv-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Fixed Load Scatter -->
+            <div class="card-light rounded-2xl p-4">
+              <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">Fixed Load Scatter (<span id="hist-scatter-load">60kg</span>)</h3>
+                <div class="flex items-center gap-1 text-[10px] font-mono-num font-bold">
+                  <span id="sc-avg" class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">Avg 1.44 m/s</span>
+                  <span id="sc-peak" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Peak 1,975.8 W</span>
+                  <span id="sc-max" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">Max 2.16 m/s</span>
+                </div>
+              </div>
+              <div class="relative h-60 w-full">
+                <canvas id="hist-scatter-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Set-by-Set Breakdown + Add Chart Card -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="hist-bottom-grid">
+            <div class="md:col-span-2 card-light rounded-2xl p-4 overflow-x-auto">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-3">Set-by-Set Breakdown</h3>
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="py-2 px-2 font-bold">Set</th>
+                    <th class="py-2 px-2 font-bold">Weight</th>
+                    <th class="py-2 px-2 font-bold">Reps</th>
+                    <th class="py-2 px-2 font-bold">M.vel avg</th>
+                    <th class="py-2 px-2 font-bold">ROM</th>
+                  </tr>
+                </thead>
+                <tbody id="hist-sets-tbody" class="font-mono-num divide-y divide-slate-100 text-slate-800"></tbody>
+              </table>
+            </div>
+
+            <!-- + Add Chart Custom Card -->
+            <div id="hist-custom-chart-slot" class="card-light rounded-2xl p-4 flex flex-col items-center justify-center text-center border-2 border-dashed border-slate-300 hover:border-sky-500 cursor-pointer transition min-h-[200px]">
+              <div class="w-11 h-11 rounded-full bg-sky-500 text-white flex items-center justify-center shadow-md mb-2">
+                <i data-lucide="plus" class="w-6 h-6"></i>
+              </div>
+              <div class="text-sm font-extrabold text-slate-800">Add chart</div>
+              <div class="text-[11px] text-slate-500 mt-1">添加速度损失趋势 / 功率-负荷曲线</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: CUSTOM EXERCISE -->
+  <div id="modal-custom-ex" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-dark rounded-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-white">新增自定义动作</h3>
+        <button id="btn-close-custom-ex" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">动作名称</label>
+          <input id="new-ex-name" type="text" placeholder="例如：高翻 Hang Clean" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">所属分类</label>
+            <select id="new-ex-cat" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+              <option value="力量(VBT)">力量 (VBT)</option>
+              <option value="冲刺跑">冲刺跑</option>
+              <option value="跳跃">跳跃</option>
+              <option value="505测试">505 测试</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">MVT 阈值 (m/s)</label>
+            <input id="new-ex-mvt" type="number" step="0.05" value="0.35" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono-num" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">预估 e1RM / 历史最佳</label>
+          <input id="new-ex-e1rm" type="number" step="1" value="100" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono-num" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-custom-ex" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">取消</button>
+        <button id="btn-save-custom-ex" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">保存到动作库</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL APPLICATION STATE (In-Memory + Safe LocalStorage Persistence)
+    // =========================================================================
+    const ATHLETES = {
+      ath1: { id: 'ath1', name: '张伟', role: '田径短跑/力量', weight: 93.0, avatar: 'ZW', color: 'from-emerald-400 to-cyan-500', trend: 'Trending faster ▲102%', jumpPB: 32.2 },
+      ath2: { id: 'ath2', name: '李明', role: '篮球爆发力', weight: 82.5, avatar: 'LM', color: 'from-indigo-400 to-purple-500', trend: 'Trending faster ▲105%', jumpPB: 38.4 },
+      ath3: { id: 'ath3', name: '王芳', role: '举重专项', weight: 64.0, avatar: 'WF', color: 'from-amber-400 to-rose-500', trend: 'Steady peak ▲101%', jumpPB: 29.5 }
+    };
+
+    const EXERCISES = [
+      { id: 'ex-clean', name: 'Clean pull', cn: '高拉', cat: '力量(VBT)', mvt: 0.45, e1rm: 137.7, delta: '-7.1%', fav: true, custom: false, mode: 'vbt',
+        lvSets: [ { set: 1, w: 50, reps: 5, mv: 0.98, rom: 46 }, { set: 2, w: 70, reps: 4, mv: 0.84, rom: 45 }, { set: 3, w: 90, reps: 3, mv: 0.71, rom: 44 }, { set: 4, w: 110, reps: 2, mv: 0.59, rom: 43 } ],
+        fixedLoad: 60 },
+      { id: 'ex-deadlift', name: 'Deadlift', cn: '传统硬拉', cat: '力量(VBT)', mvt: 0.35, e1rm: 198.6, delta: '+3.5%', fav: true, custom: false, mode: 'vbt',
+        lvSets: [ { set: 1, w: 60, reps: 5, mv: 0.95, rom: 45 }, { set: 2, w: 80, reps: 4, mv: 0.82, rom: 46 }, { set: 3, w: 100, reps: 3, mv: 0.68, rom: 45 }, { set: 4, w: 120, reps: 2, mv: 0.54, rom: 44 } ],
+        fixedLoad: 60 },
+      { id: 'ex-trapbar', name: 'Trap Bar', cn: '六角杠硬拉', cat: '力量(VBT)', mvt: 0.38, e1rm: 185.0, delta: '+4.8%', fav: false, custom: false, mode: 'vbt',
+        lvSets: [ { set: 1, w: 70, reps: 5, mv: 0.92, rom: 42 }, { set: 2, w: 100, reps: 4, mv: 0.76, rom: 42 }, { set: 3, w: 130, reps: 3, mv: 0.61, rom: 41 }, { set: 4, w: 150, reps: 2, mv: 0.50, rom: 40 } ],
+        fixedLoad: 80 },
+      { id: 'ex-bench', name: 'Bench Press', cn: '杠铃卧推', cat: '力量(VBT)', mvt: 0.18, e1rm: 110.4, delta: '+36.7%', fav: true, custom: false, mode: 'vbt',
+        lvSets: [ { set: 1, w: 40, reps: 6, mv: 1.05, rom: 36 }, { set: 2, w: 60, reps: 5, mv: 0.82, rom: 35 }, { set: 3, w: 80, reps: 3, mv: 0.56, rom: 35 }, { set: 4, w: 95, reps: 2, mv: 0.38, rom: 34 } ],
+        fixedLoad: 60 },
+      { id: 'ex-squat', name: 'Squat', cn: '颈后深蹲', cat: '力量(VBT)', mvt: 0.30, e1rm: 165.0, delta: '+8.2%', fav: true, custom: false, mode: 'vbt',
+        lvSets: [ { set: 1, w: 60, reps: 5, mv: 1.02, rom: 54 }, { set: 2, w: 90, reps: 4, mv: 0.81, rom: 53 }, { set: 3, w: 120, reps: 3, mv: 0.60, rom: 52 }, { set: 4, w: 140, reps: 2, mv: 0.45, rom: 52 } ],
+        fixedLoad: 80 },
+      { id: 'ex-sprint30', name: '30m Sprint', cn: '30米冲刺跑', cat: '冲刺跑', mvt: 0, e1rm: 5.18, delta: 'NEW BEST', fav: true, custom: false, mode: 'sprint', unit: 's' },
+      { id: 'ex-cmj', name: 'CMJ Jump', cn: '反向纵跳测试', cat: '跳跃', mvt: 0, e1rm: 32.2, delta: '100% PB', fav: true, custom: false, mode: 'jump', unit: 'cm' },
+      { id: 'ex-dj', name: 'Drop Jump (DJ)', cn: '跳深反应力量', cat: '跳跃', mvt: 0, e1rm: 34.0, delta: 'RSI 0.52', fav: false, custom: false, mode: 'jump', unit: 'cm' },
+      { id: 'ex-505', name: '505 Agility COD', cn: '505 折返变向测试', cat: '505测试', mvt: 0, e1rm: 2.57, delta: '-0.08s', fav: false, custom: false, mode: 'sprint', unit: 's' }
+    ];
+
+    const state = {
+      activeView: 'execute', // Default to Training Execution Engine or Dashboard? Let's start on 'dashboard' or 'execute' -> let's start on 'execute' (VBT Strength) or 'dashboard'? Dashboard is the sitemap root, let's start on 'execute' so user sees the signature VBT dashboard immediately, or 'dashboard'? Actually starting on 'execute' (VBT Strength Dashboard) immediately showcases the iconic dark VBT interface from Page 2, and the top bar lets them switch to Dashboard, Library, Periodization, History in 1 click! Let's check: starting on 'dashboard' is also great, wait — let's start on 'execute' with a super clear top nav bar. Even better, let's default to 'execute' (VBT Strength) so the signature VBT gauge & bars wow the mentor right away!
+      activeExecSub: 'vbt',
+      role: 'coach',
+      athleteId: 'ath1',
+      dataSource: 'Auto',
+      ttsEnabled: true,
+
+      // Library state
+      libCategory: 'All',
+      libSearch: '',
+      libSelectedId: 'ex-clean',
+
+      // VBT Execution state
+      vbtExerciseId: 'ex-clean',
+      vbtSets: [
+        { id: 1, type: 'Warmup', weight: 40, targetReps: 5, done: true },
+        { id: 2, type: 'Power', weight: 55, targetReps: 5, done: false },
+        { id: 3, type: 'Power', weight: 55, targetReps: 5, done: false }
+      ],
+      vbtActiveSetId: 2,
+      vbtCurrentWeight: 55,
+      vbtRomFilter: 40,
+      vbtReps: [0.76, 0.69, 0.69, 0.66, 0.68, 0.67],
+      vbtRestSec: 0,
+      vbtRestRunning: false,
+      vbtDriftCm: 1.4,
+
+      // Fullscreen Feedback Card state
+      fsMetrics: { peakVel: 4.4, peakPower: 5653, peakRfd: 5626, avgVel: 2.43, restSec: 3.0 },
+
+      // Biomechanics state
+      bioActiveRepIdx: 0,
+      bioZoom: 1.0,
+      bioCursorMs: 210,
+
+      // Sprint & 505 state
+      sprintFrame: 66,
+      sprintPlaying: false,
+      sprintMode: 'DUAL-MODE: IMU + CV',
+      sprintData: { s10: 2.18, s20: 3.73, s30: 5.18, decel: 1.15, reaccel: 1.42, peakVel: 7.08 },
+
+      // Jump Test state
+      jumpType: 'CMJ',
+      jumpMetricTab: 'height',
+      jumpFrame: 52, // 0..100, 30=takeoff, 52=apex, 78=landing
+      jumpPlaying: false,
+      jumps: [
+        { id: 1, label: 'Jump 1', height: 28.5, velocity: 2.36, flightMs: 482, rsi: 0.40, contactMs: 712, impulse: 219 },
+        { id: 2, label: 'Jump 2', height: 28.7, velocity: 2.37, flightMs: 484, rsi: 0.41, contactMs: 700, impulse: 220 },
+        { id: 3, label: 'Jump 3', height: 27.0, velocity: 2.30, flightMs: 469, rsi: 0.38, contactMs: 710, impulse: 214 },
+        { id: 4, label: 'Jump 4', height: 30.5, velocity: 2.44, flightMs: 499, rsi: 0.44, contactMs: 693, impulse: 227 },
+        { id: 5, label: 'Jump 5 (Current)', height: 32.2, velocity: 2.51, flightMs: 512, rsi: 0.46, contactMs: 700, impulse: 234 }
+      ],
+      jumpSelectedIdx: 4,
+
+      // Periodization state
+      periodSpan: 20,
+      periodSelectedDay: 16,
+      periodDays: [],
+
+      // History Review state
+      histSelectedExId: 'ex-deadlift',
+      histCustomChartAdded: false
+    };
+
+    // Initialize 28 days of periodization matching Page 8 (Power=Red, Capacity=Green, Strength=Purple)
+    function initPeriodizationDays() {
+      const pattern = [
+        'Power','Power','Power','Capacity','Capacity',
+        'Power','Power','Power','Capacity','Capacity',
+        'Power','Capacity','Capacity','Capacity','Capacity',
+        'Strength','Strength','Strength','Strength','Strength',
+        'Strength','Power','Power','Capacity','Capacity','Strength','Strength','Capacity'
+      ];
+      state.periodDays = pattern.map((phase, i) => {
+        const dayNum = i + 1;
+        const meta = phase === 'Power' ? '0.75 m/s' : phase === 'Strength' ? '0.50 m/s' : '90 min';
+        const defaultItems = dayNum === 16 ? [
+          { id: 'w1', code: '2A', name: 'DB Reverse Lunge', reps: 5, weight: 0, rest: 90, superset: false },
+          { id: 'w2', code: '3A', name: '1-Arm DB Row', reps: 8, weight: 45, rest: 60, superset: true, group: '3 Superset' },
+          { id: 'w3', code: '3B', name: 'DB Bench Press', reps: 6, weight: 60, rest: 70, superset: true, group: '3 Superset' }
+        ] : [
+          { id: 'w-' + dayNum + '-1', code: '1A', name: phase === 'Power' ? 'Clean pull' : phase === 'Strength' ? 'Back Squat' : 'Trap Bar Deadlift', reps: phase === 'Power' ? 5 : 6, weight: phase === 'Power' ? 55 : 100, rest: 90, superset: false },
+          { id: 'w-' + dayNum + '-2', code: '2A', name: 'Bench Press', reps: 5, weight: 70, rest: 90, superset: false }
+        ];
+        return { day: dayNum, phase, meta, items: defaultItems };
+      });
+    }
+    initPeriodizationDays();
+
+    // Load saved periodization from localStorage safely
+    try {
+      const saved = localStorage.getItem('vbt_pro_period_days');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length >= 20) state.periodDays = parsed;
+      }
+    } catch (e) {}
+
+    // =========================================================================
+    // 2. UTILITIES: TOAST, TTS SPEECH, LINEAR REGRESSION
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-500 text-slate-950'
+        : type === 'info' ? 'bg-sky-500 text-white' : 'bg-amber-500 text-slate-950';
+      el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-xl font-bold text-xs flex items-center gap-2 ${colors}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2600);
+    }
+
+    function speakVelocity(vel) {
+      if (!state.ttsEnabled) return;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(`${vel.toFixed(2)} meters per second`);
+          utter.lang = 'en-US';
+          utter.rate = 1.1;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (e) {}
+    }
+
+    // Real Linear Regression for L-V Profile (y = a*x + b -> extrapolate to MVT)
+    function computeLVRegression(sets, mvt) {
+      const n = sets.length;
+      if (n < 2) return { slope: -0.006, intercept: 1.4, r2: 0.99, e1rm: 150 };
+      let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+      sets.forEach(s => { sumX += s.w; sumY += s.mv; sumXY += s.w * s.mv; sumXX += s.w * s.w; });
+      const denom = n * sumXX - sumX * sumX;
+      const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : -0.006;
+      const intercept = (sumY - slope * sumX) / n;
+      const meanY = sumY / n;
+      let ssTot = 0, ssRes = 0;
+      sets.forEach(s => {
+        const pred = slope * s.w + intercept;
+        ssTot += Math.pow(s.mv - meanY, 2);
+        ssRes += Math.pow(s.mv - pred, 2);
+      });
+      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1;
+      const e1rm = slope < -0.0005 ? (mvt - intercept) / slope : sets[sets.length - 1].w * 1.2;
+      return { slope, intercept, r2, e1rm: Math.max(sets[sets.length - 1].w, e1rm) };
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & DUAL-THEME SWITCHING
+    // =========================================================================
+    function applyThemeForView(view) {
+      const isLight = (view === 'periodization' || view === 'history');
+      document.body.classList.toggle('theme-light', isLight);
+      document.body.classList.toggle('theme-dark', !isLight);
+
+      const header = document.getElementById('top-header');
+      const desktopNav = document.getElementById('desktop-nav');
+      const athleteSel = document.getElementById('athlete-select');
+      const roleBtn = document.getElementById('btn-role-toggle');
+      const ttsBtn = document.getElementById('btn-tts-toggle');
+      const srcSw = document.getElementById('source-switcher');
+
+      if (isLight) {
+        header.className = 'sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md transition-colors text-slate-900';
+        desktopNav.className = 'hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200';
+        athleteSel.className = 'appearance-none pl-2.5 pr-7 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-800 cursor-pointer focus:outline-none';
+        roleBtn.className = 'hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 transition';
+        ttsBtn.className = 'p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 transition';
+        srcSw.className = 'hidden xl:flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-[11px] font-semibold text-slate-700';
+      } else {
+        header.className = 'sticky top-0 z-40 border-b border-slate-800/80 bg-[#0b101d]/95 backdrop-blur-md transition-colors text-slate-100';
+        desktopNav.className = 'hidden lg:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-800/80';
+        athleteSel.className = 'appearance-none pl-2.5 pr-7 py-1.5 rounded-lg text-xs font-semibold border border-slate-700/70 bg-slate-800/70 text-slate-100 cursor-pointer focus:outline-none';
+        roleBtn.className = 'hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-700/70 bg-slate-800/60 hover:bg-slate-700/60 text-slate-100 transition';
+        ttsBtn.className = 'p-1.5 rounded-lg border border-slate-700/70 bg-slate-800/60 hover:bg-slate-700/60 transition';
+        srcSw.className = 'hidden xl:flex items-center bg-slate-900/80 border border-slate-700/70 rounded-lg p-0.5 text-[11px] font-semibold text-slate-300';
+      }
+      renderNavHighlight();
+      renderSourceSwitcher();
+    }
+
+    function renderNavHighlight() {
+      const isLight = (state.activeView === 'periodization' || state.activeView === 'history');
+      document.querySelectorAll('.nav-tab, .nav-tab-m').forEach(btn => {
+        const active = btn.dataset.nav === state.activeView;
+        if (active) {
+          btn.classList.remove('text-slate-400', 'text-slate-600', 'hover:text-white', 'hover:bg-slate-800/70');
+          btn.classList.add(isLight ? 'bg-slate-900' : 'bg-emerald-500', isLight ? 'text-white' : 'text-slate-950', 'shadow-sm');
+        } else {
+          btn.classList.remove('bg-slate-900', 'bg-emerald-500', 'text-white', 'text-slate-950', 'shadow-sm');
+          btn.classList.add(isLight ? 'text-slate-600' : 'text-slate-400');
+        }
+      });
+    }
+
+    function renderSourceSwitcher() {
+      document.querySelectorAll('.src-btn').forEach(btn => {
+        const active = btn.dataset.source === state.dataSource;
+        if (active) {
+          btn.className = 'src-btn px-2 py-1 rounded-md bg-emerald-500 text-slate-950 font-bold transition';
+        } else {
+          btn.className = 'src-btn px-2 py-1 rounded-md opacity-70 hover:opacity-100 transition';
+        }
+      });
+      const badge = document.getElementById('dash-source-badge');
+      if (badge) {
+        badge.textContent = state.dataSource === 'Auto' ? 'Auto 双模融合' : state.dataSource === 'IMU' ? 'IMU 传感器模式' : 'CV 视觉追踪模式';
+      }
+      const sensorText = document.getElementById('exec-sensor-text');
+      const bottomSensor = document.getElementById('vbt-bottom-sensor');
+      const label = state.dataSource === 'CV' ? 'Visual CV 120FPS · MediaPipe Ready' : state.dataSource === 'IMU' ? 'GA#8111 Connected · IMU 200Hz' : 'GA#8111 Connected · IMU + CV Sync';
+      if (sensorText) sensorText.textContent = label;
+      if (bottomSensor) bottomSensor.textContent = label;
+    }
+
+    function navigateTo(view, execSub = null) {
+      state.activeView = view;
+      if (execSub) state.activeExecSub = execSub;
+      document.querySelectorAll('.app-view').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById('view-' + view);
+      if (target) target.classList.remove('hidden');
+
+      document.getElementById('mobile-nav').classList.add('hidden');
+      applyThemeForView(view);
+
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'library') renderLibrary();
+      if (view === 'execute') switchExecSub(state.activeExecSub);
+      if (view === 'periodization') renderPeriodization();
+      if (view === 'history') renderHistory();
+    }
+
+    function switchExecSub(sub) {
+      state.activeExecSub = sub;
+      document.querySelectorAll('.exec-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById('exec-' + sub);
+      if (panel) panel.classList.remove('hidden');
+
+      document.querySelectorAll('.exec-subtab').forEach(btn => {
+        const active = btn.dataset.sub === sub;
+        btn.className = active
+          ? 'exec-subtab px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-emerald-500 text-slate-950 shadow-sm transition'
+          : 'exec-subtab px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/80 transition';
+      });
+
+      if (sub === 'vbt') renderVBT();
+      if (sub === 'fullscreen') renderFullscreenCard();
+      if (sub === 'biomech') renderBiomechanics();
+      if (sub === 'sprint') renderSprintModule();
+      if (sub === 'jump') renderJumpModule();
+    }
+
+    // =========================================================================
+    // 4. VIEW 1: DASHBOARD RENDERER
+    // =========================================================================
+    function renderDashboard() {
+      const ath = ATHLETES[state.athleteId];
+      document.getElementById('dash-athlete-name').textContent = ath.name;
+      document.getElementById('dash-role-badge').textContent = state.role === 'coach' ? '教练管理视角' : '运动员个人视角';
+      document.getElementById('dash-trend-text').textContent = ath.trend;
+
+      const cardsWrap = document.getElementById('dash-athlete-cards');
+      cardsWrap.innerHTML = Object.values(ATHLETES).map(a => {
+        const active = a.id === state.athleteId;
+        return `
+          <button data-pick-ath="${a.id}" class="p-3 rounded-xl border text-left flex items-center gap-3 transition ${active ? 'bg-emerald-500/15 border-emerald-500/60' : 'bg-slate-900/70 border-slate-800 hover:border-slate-600'}">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br ${a.color} flex items-center justify-center font-black text-slate-950 text-xs shrink-0">${a.avatar}</div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${a.name} · ${a.weight}kg</div>
+              <div class="text-[11px] text-slate-400 truncate">${a.role}</div>
+            </div>
+          </button>`;
+      }).join('');
+
+      cardsWrap.querySelectorAll('[data-pick-ath]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.athleteId = btn.dataset.pickAth;
+          document.getElementById('athlete-select').value = state.athleteId;
+          renderDashboard();
+          showToast(`已切换至运动员：${ATHLETES[state.athleteId].name}`, 'info');
+        });
+      });
+
+      // Today's plan from Periodization Day 16 (or currently selected day)
+      const dayObj = state.periodDays.find(d => d.day === state.periodSelectedDay) || state.periodDays[15];
+      document.getElementById('dash-today-title').textContent = `Day ${dayObj.day} · ${dayObj.phase} Phase`;
+      document.getElementById('dash-today-meta').textContent = `预计耗时 75 min · ${dayObj.items.length} 个训练动作`;
+      document.getElementById('dash-today-list').innerHTML = dayObj.items.map(item => `
+        <div class="px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-num font-bold text-purple-400">${item.code}</span>
+            <span class="font-semibold text-slate-200">${item.name}</span>
+          </div>
+          <span class="font-mono-num text-slate-400">${item.reps} reps · ${item.weight} lb</span>
+        </div>`).join('');
+    }
+
+    // =========================================================================
+    // 5. VIEW 2: EXERCISE LIBRARY RENDERER
+    // =========================================================================
+    function renderLibrary() {
+      document.querySelectorAll('.lib-tab').forEach(btn => {
+        const active = btn.dataset.cat === state.libCategory;
+        btn.className = active
+          ? 'lib-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition'
+          : 'lib-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition';
+      });
+
+      const q = state.libSearch.trim().toLowerCase();
+      const filtered = EXERCISES.filter(ex => {
+        if (state.libCategory === 'Favorites' && !ex.fav) return false;
+        if (state.libCategory === 'Custom' && !ex.custom) return false;
+        if (!['All', 'Favorites', 'Custom'].includes(state.libCategory) && ex.cat !== state.libCategory) return false;
+        if (q && !(ex.name.toLowerCase().includes(q) || ex.cn.toLowerCase().includes(q) || ex.cat.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('lib-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full glass-dark rounded-2xl p-8 text-center text-slate-400 text-sm">没有找到匹配的动作或测试项目。</div>`;
+      } else {
+        grid.innerHTML = filtered.map(ex => {
+          const selected = ex.id === state.libSelectedId;
+          const unit = ex.unit || 'kg';
+          return `
+            <div data-ex-card="${ex.id}" class="glass-dark rounded-2xl p-4 cursor-pointer transition border ${selected ? 'border-emerald-500 ring-1 ring-emerald-500/40' : 'border-slate-800 hover:border-slate-600'}">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-cyan-300">${ex.cat}</span>
+                  <h3 class="font-bold text-sm text-white mt-1.5">${ex.name} <span class="text-slate-400 font-normal text-xs">(${ex.cn})</span></h3>
+                </div>
+                <button data-fav-id="${ex.id}" class="p-1 rounded-lg hover:bg-slate-800 transition" title="收藏">
+                  <i data-lucide="star" class="w-4 h-4 ${ex.fav ? 'text-amber-400 fill-amber-400' : 'text-slate-500'}"></i>
+                </button>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono-num">
+                <span class="text-slate-400">PB/e1RM: <strong class="text-white">${ex.e1rm}${unit}</strong></span>
+                <span class="text-emerald-400 font-semibold">${ex.delta}</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      grid.querySelectorAll('[data-ex-card]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-fav-id]')) return;
+          state.libSelectedId = card.dataset.exCard;
+          renderLibrary();
+        });
+      });
+
+      grid.querySelectorAll('[data-fav-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const ex = EXERCISES.find(x => x.id === btn.dataset.favId);
+          if (ex) { ex.fav = !ex.fav; renderLibrary(); }
+        });
+      });
+
+      // Detail Panel
+      const sel = EXERCISES.find(x => x.id === state.libSelectedId) || EXERCISES[0];
+      const unit = sel.unit || 'kg';
+      const detail = document.getElementById('lib-detail');
+      detail.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${sel.cat}</span>
+          <span class="text-xs font-mono-num text-slate-400">${sel.mvt ? 'MVT: ' + sel.mvt + ' m/s' : '双模采集'}</span>
+        </div>
+        <div>
+          <h2 class="text-xl font-black text-white">${sel.name}</h2>
+          <p class="text-xs text-slate-400 mt-0.5">${sel.cn} · 负荷-速度参考模型与历史最佳记录</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 font-mono-num">
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+            <div class="text-[10px] text-slate-400">历史最佳 / e1RM</div>
+            <div class="text-lg font-black text-white mt-0.5">${sel.e1rm} ${unit}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+            <div class="text-[10px] text-slate-400">近期变化</div>
+            <div class="text-lg font-black text-emerald-400 mt-0.5">${sel.delta}</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 text-xs">
+          <div class="font-bold text-slate-300">速度区间训练参考 (VBT Zones)</div>
+          <div class="flex justify-between"><span class="text-emerald-400">速度-爆发力 (Power)</span><span class="font-mono-num text-slate-300">0.75 ~ 1.00 m/s</span></div>
+          <div class="flex justify-between"><span class="text-amber-400">力量-速度 (Strength-Speed)</span><span class="font-mono-num text-slate-300">0.50 ~ 0.75 m/s</span></div>
+          <div class="flex justify-between"><span class="text-rose-400">最大力量 (Max Strength)</span><span class="font-mono-num text-slate-300">&lt; 0.50 m/s</span></div>
+        </div>
+        <button id="btn-lib-launch" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+          <span>载入并进入测试/训练执行页</span>
+        </button>`;
+
+      document.getElementById('btn-lib-launch').addEventListener('click', () => {
+        if (sel.mode === 'vbt') {
+          state.vbtExerciseId = sel.id;
+          navigateTo('execute', 'vbt');
+        } else {
+          navigateTo('execute', sel.mode);
+        }
+        showToast(`已载入：${sel.name}`);
+      });
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. VIEW 3A: VBT STRENGTH TRAINING DASHBOARD
+    // =========================================================================
+    let restTimerInterval = null;
+
+    function getCurrentVBTExercise() {
+      return EXERCISES.find(e => e.id === state.vbtExerciseId) || EXERCISES[0];
+    }
+
+    function renderVBT() {
+      const ex = getCurrentVBTExercise();
+      document.getElementById('vbt-ex-name').textContent = ex.name;
+      document.getElementById('vbt-e1rm').textContent = `${ex.e1rm.toFixed(1)}kg`;
+      document.getElementById('vbt-current-kg').textContent = state.vbtCurrentWeight;
+      const pct = Math.round((state.vbtCurrentWeight / Math.max(1, ex.e1rm)) * 100);
+      document.getElementById('vbt-pct-e1rm').textContent = `${pct}% e1RM`;
+      document.getElementById('vbt-bar-lbs').textContent = (state.vbtCurrentWeight * 2.20462).toFixed(2);
+      document.getElementById('vbt-rep-count').textContent = state.vbtReps.length;
+
+      // Render Set Cards
+      const setsWrap = document.getElementById('vbt-sets-list');
+      setsWrap.innerHTML = state.vbtSets.map(s => {
+        const active = s.id === state.vbtActiveSetId;
+        return `
+          <button data-set-id="${s.id}" class="w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-3 transition ${active ? 'bg-cyan-500/15 border-cyan-400/80 shadow-lg shadow-cyan-500/10' : 'bg-[#0e1422] border-slate-800/90 hover:border-slate-700'}">
+            <span class="w-6 h-6 rounded-lg text-xs font-mono-num font-black flex items-center justify-center ${active ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-400'}">${s.id}</span>
+            <span class="text-xs font-semibold ${active ? 'text-white' : 'text-slate-400'}">${s.type} · ${s.weight}kg · ${s.targetReps} reps</span>
+          </button>`;
+      }).join('');
+
+      setsWrap.querySelectorAll('[data-set-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.vbtActiveSetId = Number(btn.dataset.setId);
+          const s = state.vbtSets.find(x => x.id === state.vbtActiveSetId);
+          if (s) state.vbtCurrentWeight = s.weight;
+          renderVBT();
+        });
+      });
+
+      // Velocity Metrics & Loss%
+      const lastVel = state.vbtReps.length ? state.vbtReps[state.vbtReps.length - 1] : 0;
+      const avgVel = state.vbtReps.length ? state.vbtReps.reduce((a, b) => a + b, 0) / state.vbtReps.length : 0;
+      const maxVel = state.vbtReps.length ? Math.max(...state.vbtReps) : 0;
+      const minVel = state.vbtReps.length ? Math.min(...state.vbtReps) : 0;
+      const lossPct = maxVel > 0 ? ((maxVel - minVel) / maxVel) * 100 : 0;
+
+      document.getElementById('vbt-live-vel').textContent = lastVel.toFixed(2);
+      document.getElementById('vbt-avg-badge').textContent = `AV: ${avgVel.toFixed(2)}`;
+      const lossBadge = document.getElementById('vbt-loss-badge');
+      lossBadge.textContent = `Loss: ${lossPct.toFixed(1)}%`;
+      lossBadge.className = lossPct > 20
+        ? 'mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-rose-500/15 text-rose-400 border border-rose-500/40'
+        : 'mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+
+      // Draw Radial Gauge
+      drawVBTGauge(lastVel);
+
+      // Render Vertical Rep Bars
+      const barsWrap = document.getElementById('vbt-rep-bars');
+      const maxScale = Math.max(1.0, maxVel * 1.18);
+      barsWrap.innerHTML = state.vbtReps.map((v, idx) => {
+        const hPct = Math.max(15, Math.min(100, (v / maxScale) * 100));
+        return `
+          <div data-rep-idx="${idx}" class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer" title="点击查看第 ${idx + 1} 次毫秒级生物力学曲线">
+            <div class="w-full max-w-[34px] rounded-t-lg rep-bar-gradient relative transition-all group-hover:brightness-125 group-hover:scale-x-105" style="height: ${hPct}%;">
+              <div class="opacity-0 group-hover:opacity-100 absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-mono-num font-bold text-cyan-300 bg-slate-900 px-1 rounded">
+                ${idx + 1}C
+              </div>
+            </div>
+            <div class="text-[11px] font-mono-num font-bold text-slate-300 mt-1.5">${v.toFixed(2).replace(/^0/, '')}</div>
+          </div>`;
+      }).join('');
+
+      // Position average dashed line
+      const avgLine = document.getElementById('vbt-avg-line');
+      if (state.vbtReps.length) {
+        const avgPct = Math.max(15, Math.min(95, (avgVel / maxScale) * 100));
+        avgLine.style.display = 'block';
+        avgLine.style.bottom = `${26 + avgPct * 1.42}px`;
+      } else {
+        avgLine.style.display = 'none';
+      }
+
+      barsWrap.querySelectorAll('[data-rep-idx]').forEach(bar => {
+        bar.addEventListener('click', () => {
+          state.bioActiveRepIdx = Number(bar.dataset.repIdx);
+          switchExecSub('biomech');
+        });
+      });
+
+      // Render Radial/Wheel Exercise Selector (1 Deadlift, 2 Trap Bar, 3 Bench Press, 4 Squat)
+      const wheelItems = [
+        { num: 1, id: 'ex-deadlift', label: 'Deadlift' },
+        { num: 2, id: 'ex-trapbar', label: 'Trap Bar' },
+        { num: 3, id: 'ex-bench', label: 'Bench Press' },
+        { num: 4, id: 'ex-squat', label: 'Squat' }
+      ];
+      const wheelWrap = document.getElementById('vbt-wheel-selector');
+      wheelWrap.innerHTML = wheelItems.map(item => {
+        const active = state.vbtExerciseId === item.id;
+        return `
+          <button data-wheel-ex="${item.id}" class="wheel-spoke px-3 py-2.5 rounded-xl border text-left flex items-center gap-2 ${active ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-900/90 border-slate-800 text-slate-300 hover:border-slate-600'}">
+            <span class="w-5 h-5 rounded-full text-[11px] font-mono-num font-black flex items-center justify-center ${active ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-400'}">${item.num}</span>
+            <span class="text-xs font-bold truncate">${item.label}</span>
+          </button>`;
+      }).join('');
+
+      wheelWrap.querySelectorAll('[data-wheel-ex]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.vbtExerciseId = btn.dataset.wheelEx;
+          const newEx = getCurrentVBTExercise();
+          state.vbtCurrentWeight = Math.round(newEx.e1rm * 0.55 / 2.5) * 2.5;
+          renderVBT();
+          showToast(`已切换动作：${newEx.name}`, 'info');
+        });
+      });
+
+      // Draw Bottom Horizontal Drift Axis
+      drawDriftAxis(state.vbtDriftCm);
+    }
+
+    function drawVBTGauge(vel) {
+      const canvas = document.getElementById('vbt-gauge-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const cx = w / 2, cy = h / 2, r = 132;
+      ctx.clearRect(0, 0, w, h);
+
+      const startAngle = Math.PI * 0.72;
+      const endAngle = Math.PI * 2.28;
+      const totalSpan = endAngle - startAngle;
+      const maxScale = vel > 1.45 ? 2.0 : 1.5;
+      document.getElementById('vbt-gauge-scale').textContent = `0~${maxScale.toFixed(2)} AUTO`;
+
+      // Outer subtle ticks
+      for (let i = 0; i <= 30; i++) {
+        const a = startAngle + (i / 30) * totalSpan;
+        const inner = i % 5 === 0 ? r - 24 : r - 18;
+        const outer = r - 12;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+        ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+        ctx.strokeStyle = i % 5 === 0 ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.18)';
+        ctx.lineWidth = i % 5 === 0 ? 2 : 1;
+        ctx.stroke();
+      }
+
+      // Background Track
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startAngle, endAngle);
+      ctx.strokeStyle = '#151e30';
+      ctx.lineWidth = 20;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Active Value Arc
+      const ratio = Math.max(0, Math.min(1, vel / maxScale));
+      const valAngle = startAngle + ratio * totalSpan;
+      const grad = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r);
+      grad.addColorStop(0, '#10b981');
+      grad.addColorStop(0.55, '#2dd4bf');
+      grad.addColorStop(1, '#38bdf8');
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(45, 212, 191, 0.45)';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startAngle, valAngle);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 20;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawDriftAxis(driftCm) {
+      const canvas = document.getElementById('vbt-drift-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      // Center crosshair
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(8, h / 2); ctx.lineTo(w - 8, h / 2);
+      ctx.moveTo(w / 2, 4); ctx.lineTo(w / 2, h - 4);
+      ctx.stroke();
+
+      // Drift bar
+      const clamped = Math.max(-5, Math.min(5, driftCm));
+      const px = w / 2 + (clamped / 5) * (w / 2 - 14);
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w / 2, h / 2);
+      ctx.lineTo(px, h / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(px, h / 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      document.getElementById('vbt-drift-val').textContent = `${driftCm >= 0 ? '+' : ''}${driftCm.toFixed(1)} cm`;
+    }
+
+    function simulateVBTRep() {
+      const ex = getCurrentVBTExercise();
+      const loadRatio = Math.min(0.95, Math.max(0.25, state.vbtCurrentWeight / Math.max(1, ex.e1rm)));
+      const baseVel = 1.25 - loadRatio * 0.85;
+      const fatigue = state.vbtReps.length * 0.025;
+      const noise = (Math.random() - 0.5) * 0.06;
+      const newVel = Math.max(0.22, Number((baseVel - fatigue + noise).toFixed(2)));
+
+      if (state.vbtReps.length >= 10) state.vbtReps.shift();
+      state.vbtReps.push(newVel);
+      state.vbtDriftCm = Number(((Math.random() - 0.45) * 4.2).toFixed(1));
+
+      // Update fullscreen feedback metrics too
+      const peakVel = Number((newVel * 1.85).toFixed(2));
+      const peakPower = Math.round(state.vbtCurrentWeight * 9.81 * peakVel * 1.45);
+      const peakRfd = Math.round(peakPower * 1.12);
+      state.fsMetrics = { peakVel, peakPower, peakRfd, avgVel: newVel, restSec: 0 };
+
+      renderVBT();
+      speakVelocity(newVel);
+      showToast(`第 ${state.vbtReps.length} 次完成 · 平均速度 ${newVel.toFixed(2)} m/s`);
+    }
+
+    // =========================================================================
+    // 7. VIEW 3B: SINGLE-REP FULLSCREEN FEEDBACK CARD
+    // =========================================================================
+    function renderFullscreenCard() {
+      const m = state.fsMetrics;
+      document.getElementById('fs-peak-vel').textContent = m.peakVel.toFixed(1);
+      document.getElementById('fs-peak-power').textContent = m.peakPower.toLocaleString();
+      document.getElementById('fs-peak-rfd').textContent = m.peakRfd.toLocaleString();
+      document.getElementById('fs-avg-vel').textContent = m.avgVel.toFixed(2);
+      document.getElementById('fs-timer').textContent = `0:${m.restSec.toFixed(1).padStart(4, '0')}`;
+
+      const canvas = document.getElementById('fs-trajectory-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      // Baseline
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.beginPath(); ctx.moveTo(40, h - 22); ctx.lineTo(w - 40, h - 22); ctx.stroke();
+
+      // Red Sagittal Arc
+      const startX = w * 0.34, endX = w * 0.66, baseY = h - 22;
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.shadowColor = 'rgba(239, 68, 68, 0.5)';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(startX, baseY);
+      ctx.bezierCurveTo(startX + 18, 18, endX - 18, 18, endX, baseY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Start Point Black Dot with White Ring
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(startX, baseY, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // =========================================================================
+    // 8. VIEW 3C: BIOMECHANICS CURVE BREAKDOWN (4 Synchronized Charts)
+    // =========================================================================
+    function generateRepBiomechData(repIdx) {
+      const vel = state.vbtReps[repIdx] || 0.69;
+      const pts = [];
+      const scale = vel / 0.69;
+      for (let ms = 10; ms <= 450; ms += 5) {
+        const t = (ms - 10) / 440;
+        const pos = Math.min(36, 35.2 * (1 - Math.pow(1 - t, 2.1)));
+        const v = Math.max(0, 1.72 * scale * Math.sin(Math.PI * Math.pow(t, 0.85)));
+        const acc = 11.5 * scale * Math.cos(Math.PI * t * 1.05) - 1.2;
+        const force = Math.max(120, 520 + 340 * Math.exp(-Math.pow((t - 0.14) / 0.08, 2)) + 160 * Math.sin(Math.PI * t));
+        const power = Math.max(0, force * v * 0.62);
+        pts.push({ ms, pos, v, acc, force, power });
+      }
+      return pts;
+    }
+
+    function renderBiomechanics() {
+      const repCount = Math.max(1, state.vbtReps.length);
+      if (state.bioActiveRepIdx >= repCount) state.bioActiveRepIdx = 0;
+
+      document.getElementById('bio-title').textContent = `Repetition ${state.bioActiveRepIdx + 1}C (Concentric Phase) · ${(state.vbtReps[state.bioActiveRepIdx] || 0.69).toFixed(2)} m/s`;
+      document.getElementById('bio-zoom-label').textContent = `${state.bioZoom.toFixed(2)}x`;
+
+      // Left vertical tabs
+      const tabs = document.getElementById('bio-rep-tabs');
+      tabs.innerHTML = Array.from({ length: repCount }, (_, i) => {
+        const active = i === state.bioActiveRepIdx;
+        return `<button data-bio-rep="${i}" class="shrink-0 px-3 sm:px-0 py-2 rounded-xl text-xs font-mono-num font-black transition ${active ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50' : 'text-slate-500 hover:text-slate-200 hover:bg-slate-800/70'}">${i + 1}C</button>`;
+      }).join('');
+
+      tabs.querySelectorAll('[data-bio-rep]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bioActiveRepIdx = Number(btn.dataset.bioRep);
+          renderBiomechanics();
+        });
+      });
+
+      drawBiomechCanvas();
+    }
+
+    function drawBiomechCanvas() {
+      const canvas = document.getElementById('bio-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const data = generateRepBiomechData(state.bioActiveRepIdx);
+      const maxMs = Math.round(450 / state.bioZoom);
+      const visible = data.filter(d => d.ms <= maxMs);
+      const padL = 56, padR = 46, chartW = W - padL - padR;
+      const rowH = H / 4;
+
+      const panels = [
+        { title: 'Position Over Time (cm)', key: 'pos', color: '#10b981', min: 0, max: 38, unit: 'cm' },
+        { title: 'Velocity (m/s) & Acceleration (m/s²)', key: 'v', key2: 'acc', color: '#06b6d4', color2: '#ef4444', min: 0, max: 2.5, min2: -6, max2: 15, unit: 'm/s' },
+        { title: 'Force Over Time (N)', key: 'force', color: '#6366f1', min: 0, max: 950, unit: 'N' },
+        { title: 'Power Over Time (W)', key: 'power', color: '#f59e0b', min: 0, max: 750, unit: 'W' }
+      ];
+
+      const mapX = ms => padL + ((ms - 10) / Math.max(10, maxMs - 10)) * chartW;
+
+      panels.forEach((p, idx) => {
+        const top = idx * rowH + 18;
+        const bot = (idx + 1) * rowH - 18;
+        const ph = bot - top;
+
+        // Subtle panel divider & grid
+        ctx.strokeStyle = 'rgba(148,163,184,0.1)';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 3; g++) {
+          const gy = top + (g / 3) * ph;
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+        }
+
+        // Title & Y-axis labels
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(p.title, padL + 4, top - 5);
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillText(String(p.max), 10, top + 6);
+        ctx.fillText(String(p.min), 10, bot);
+
+        // Plot primary curve
+        ctx.beginPath();
+        visible.forEach((d, i) => {
+          const x = mapX(d.ms);
+          const y = bot - ((d[p.key] - p.min) / (p.max - p.min)) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Fill under curve softly
+        if (visible.length) {
+          ctx.lineTo(mapX(visible[visible.length - 1].ms), bot);
+          ctx.lineTo(mapX(visible[0].ms), bot);
+          ctx.closePath();
+          ctx.fillStyle = p.color + '1c';
+          ctx.fill();
+        }
+
+        // Secondary curve for Acceleration
+        if (p.key2) {
+          ctx.fillStyle = '#f87171';
+          ctx.fillText(String(p.max2), W - padR + 8, top + 6);
+          ctx.fillText(String(p.min2), W - padR + 8, bot);
+          ctx.beginPath();
+          visible.forEach((d, i) => {
+            const x = mapX(d.ms);
+            const y = bot - ((d[p.key2] - p.min2) / (p.max2 - p.min2)) * ph;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = p.color2;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      });
+
+      // X-axis ms ticks at bottom
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px JetBrains Mono, monospace';
+      for (let t = 10; t <= maxMs; t += Math.round((maxMs - 10) / 8)) {
+        ctx.fillText(t + 'ms', mapX(t) - 12, H - 3);
+      }
+
+      // Synchronized Crosshair
+      const clampedMs = Math.max(10, Math.min(maxMs, state.bioCursorMs));
+      const nearest = visible.reduce((best, cur) => Math.abs(cur.ms - clampedMs) < Math.abs(best.ms - clampedMs) ? cur : best, visible[0]);
+      if (nearest) {
+        const cx = mapX(nearest.ms);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(cx, 12); ctx.lineTo(cx, H - 16); ctx.stroke();
+        ctx.restore();
+
+        // Highlight dots on each curve
+        panels.forEach((p, idx) => {
+          const top = idx * rowH + 18, bot = (idx + 1) * rowH - 18, ph = bot - top;
+          const y = bot - ((nearest[p.key] - p.min) / (p.max - p.min)) * ph;
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(cx, y, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+        });
+
+        // Update readout strip
+        document.getElementById('bio-cursor-ms').textContent = `${nearest.ms} ms`;
+        document.getElementById('bio-val-pos').textContent = `${nearest.pos.toFixed(1)} cm`;
+        document.getElementById('bio-val-vel').textContent = `${nearest.v.toFixed(2)} m/s`;
+        document.getElementById('bio-val-acc').textContent = `${nearest.acc.toFixed(1)} m/s²`;
+        document.getElementById('bio-val-force').textContent = `${Math.round(nearest.force)} N`;
+        document.getElementById('bio-val-power').textContent = `${Math.round(nearest.power)} W`;
+      }
+    }
+
+    // =========================================================================
+    // 9. VIEW 3D: SPRINT & 505 AGILITY TEST
+    // =========================================================================
+    let sprintChart = null;
+    let sprintAnimId = null;
+
+    function renderSprintModule() {
+      const d = state.sprintData;
+      document.getElementById('sp-10m').textContent = d.s10.toFixed(2) + 's';
+      document.getElementById('sp-20m').textContent = d.s20.toFixed(2) + 's';
+      document.getElementById('sp-30m').textContent = d.s30.toFixed(2) + 's';
+      document.getElementById('sp-decel').textContent = d.decel.toFixed(2) + 's';
+      document.getElementById('sp-reaccel').textContent = d.reaccel.toFixed(2) + 's';
+      document.getElementById('sp-cod-total').textContent = (d.decel + d.reaccel).toFixed(2) + 's';
+      document.getElementById('sp-peak-vel').textContent = d.peakVel.toFixed(2) + ' m/s';
+      document.getElementById('btn-sprint-mode').textContent = state.sprintMode;
+
+      drawSprintFrame();
+      renderSprintCurveChart();
+    }
+
+    function drawSprintFrame() {
+      const f = state.sprintFrame;
+      const tSec = (f / 108) * 3.92;
+      document.getElementById('sprint-time-label').textContent = `0:0${tSec.toFixed(3)}`;
+      document.getElementById('sprint-frame-label').textContent = f;
+      document.getElementById('sprint-scrubber').value = f;
+
+      // 1. Video + CV Skeleton Canvas
+      const canvas = document.getElementById('sprint-video-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        // Track background
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#0f172a');
+        bg.addColorStop(0.62, '#1e293b');
+        bg.addColorStop(0.63, '#7c3f34');
+        bg.addColorStop(1, '#582921');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Track lane lines
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        [0.72, 0.84, 0.94].forEach(ry => {
+          ctx.beginPath(); ctx.moveTo(0, H * ry); ctx.lineTo(W, H * ry); ctx.stroke();
+        });
+
+        // Runner horizontal progression & gait cycle
+        const prog = (f / 108);
+        const rx = 110 + prog * (W - 220);
+        const gy = H * 0.84;
+        const phase = f * 0.32;
+
+        // Motion trail
+        if (state.sprintMode !== 'IMU ONLY') {
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+          ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(rx - 70, gy - 80); ctx.lineTo(rx, gy - 80); ctx.stroke();
+        }
+
+        // Draw biomechanical skeleton (CV Mode / Dual Mode)
+        const hipX = rx, hipY = gy - 78 + Math.sin(phase * 2) * 5;
+        const shX = hipX + 18, shY = hipY - 52;
+        const headX = shX + 8, headY = shY - 22;
+
+        const leg1A = Math.sin(phase) * 0.75;
+        const leg2A = Math.sin(phase + Math.PI) * 0.75;
+        const k1x = hipX + Math.sin(leg1A) * 44, k1y = hipY + Math.cos(leg1A) * 40;
+        const f1x = k1x + Math.sin(leg1A - 0.5) * 42, f1y = Math.min(gy, k1y + Math.cos(leg1A - 0.5) * 40);
+        const k2x = hipX + Math.sin(leg2A) * 44, k2y = hipY + Math.cos(leg2A) * 40;
+        const f2x = k2x + Math.sin(leg2A - 0.5) * 42, f2y = Math.min(gy, k2y + Math.cos(leg2A - 0.5) * 40);
+
+        const arm1x = shX + Math.sin(leg2A) * 38, arm1y = shY + Math.cos(leg2A) * 32;
+        const arm2x = shX + Math.sin(leg1A) * 38, arm2y = shY + Math.cos(leg1A) * 32;
+
+        // Draw bones
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        const segs = [
+          [hipX, hipY, shX, shY], [hipX, hipY, k1x, k1y], [k1x, k1y, f1x, f1y],
+          [hipX, hipY, k2x, k2y], [k2x, k2y, f2x, f2y], [shX, shY, arm1x, arm1y], [shX, shY, arm2x, arm2y]
+        ];
+        segs.forEach(([x1, y1, x2, y2]) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); });
+
+        // Head
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(headX, headY, 12, 0, Math.PI * 2); ctx.fill();
+
+        // Joint nodes
+        [[hipX, hipY], [shX, shY], [k1x, k1y], [f1x, f1y], [k2x, k2y], [f2x, f2y]].forEach(([x, y]) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // IMU sensor attachment glow on waist/ankles
+        if (state.sprintMode !== 'CV ONLY') {
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath(); ctx.arc(hipX, hipY, 7, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Stride & Contact Overlay Labels
+        ctx.fillStyle = 'rgba(0,0,0,0.72)';
+        ctx.fillRect(Math.max(16, rx - 140), gy - 115, 112, 26);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px JetBrains Mono, monospace';
+        ctx.fillText('STRIDE: 1.32m', Math.max(24, rx - 132), gy - 98);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.72)';
+        ctx.fillRect(Math.min(W - 165, rx + 30), gy - 42, 152, 26);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('L 183ms / R 202ms', Math.min(W - 157, rx + 38), gy - 25);
+      }
+
+      // 2. IMU Waveform Canvas
+      const imuC = document.getElementById('sprint-imu-canvas');
+      if (imuC) {
+        const ctx = imuC.getContext('2d');
+        const W = imuC.width, H = imuC.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let x = 0; x < W; x += 2) {
+          const norm = x / W;
+          const burst = Math.abs(Math.sin(norm * Math.PI * 9)) > 0.72 ? 18 : 4;
+          const y = H / 2 + Math.sin(x * 0.45) * burst;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Playhead line
+        const px = (f / 108) * W;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+      }
+    }
+
+    function renderSprintCurveChart() {
+      const ctx = document.getElementById('sprint-curve-chart');
+      if (!ctx) return;
+      if (sprintChart) sprintChart.destroy();
+      const labels = ['0.0s', '0.5s', '1.0s', '1.4s', '2.0s', '2.5s', '3.0s', '3.5s', '4.0s'];
+      const vMax = state.sprintData.peakVel;
+      const vData = [0, 3.1, 5.1, 6.1, 6.65, 6.92, vMax, vMax - 0.06, vMax - 0.14];
+
+      sprintChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Velocity (m/s)',
+            data: vData,
+            borderColor: '#22d3ee',
+            backgroundColor: 'rgba(34, 211, 238, 0.15)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3.5,
+            pointBackgroundColor: '#38bdf8'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, elements) => {
+            if (elements.length) {
+              const idx = elements[0].index;
+              state.sprintFrame = Math.max(1, Math.min(108, Math.round((idx / (labels.length - 1)) * 108)));
+              drawSprintFrame();
+              showToast(`视频已同步跳转至第 ${state.sprintFrame} 帧`, 'info');
+            }
+          },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+            y: { min: 0, max: 8, ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. VIEW 3E: CMJ / DJ JUMP TEST
+    // =========================================================================
+    let jumpAnimId = null;
+
+    function renderJumpModule() {
+      const ath = ATHLETES[state.athleteId];
+      document.getElementById('jump-athlete-info').textContent = `${ath.name} · ${ath.weight.toFixed(1)} kg`;
+
+      const cur = state.jumps[state.jumpSelectedIdx] || state.jumps[state.jumps.length - 1];
+      const pb = Math.max(...state.jumps.map(j => j.height));
+      const pbPct = Math.min(100, Math.round((cur.height / Math.max(1, pb)) * 100));
+
+      document.getElementById('jump-pb-pct').textContent = `${pbPct}%`;
+      document.getElementById('jump-pb-circle').style.strokeDashoffset = String(264 - (264 * pbPct) / 100);
+      document.getElementById('jump-height-val').textContent = cur.height.toFixed(1);
+      document.getElementById('jump-pb-val').textContent = pb.toFixed(1);
+      document.getElementById('jump-vel-val').textContent = `${cur.velocity.toFixed(2)} m/s`;
+      document.getElementById('jump-flight-val').textContent = `${cur.flightMs} ms`;
+      document.getElementById('jump-rsi-val').textContent = cur.rsi.toFixed(2);
+      document.getElementById('jump-imp-val').textContent = `${cur.impulse} N·s`;
+
+      // Multi-jump horizontal comparison bars
+      const mKey = state.jumpMetricTab;
+      const list = document.getElementById('jump-bars-list');
+      const maxVal = Math.max(...state.jumps.map(j => mKey === 'height' ? j.height : mKey === 'velocity' ? j.velocity : mKey === 'rsi' ? j.rsi : j.contactMs));
+      list.innerHTML = state.jumps.map((j, idx) => {
+        const val = mKey === 'height' ? j.height : mKey === 'velocity' ? j.velocity : mKey === 'rsi' ? j.rsi : j.contactMs;
+        const unit = mKey === 'height' ? ' cm' : mKey === 'velocity' ? ' m/s' : mKey === 'rsi' ? '' : ' ms';
+        const wPct = Math.max(18, (val / Math.max(0.01, maxVal)) * 100);
+        const active = idx === state.jumpSelectedIdx;
+        return `
+          <div data-jump-idx="${idx}" class="flex items-center gap-3 cursor-pointer group">
+            <div class="w-28 text-xs font-semibold truncate ${active ? 'text-emerald-400 font-bold' : 'text-slate-400 group-hover:text-slate-200'}">${j.label}</div>
+            <div class="flex-1 h-5 rounded-lg bg-slate-900 overflow-hidden p-0.5 border ${active ? 'border-emerald-500/50' : 'border-slate-800'}">
+              <div class="h-full rounded-md transition-all ${active ? 'bg-gradient-to-r from-emerald-500 to-cyan-400' : 'bg-slate-600/80 group-hover:bg-slate-500'}" style="width: ${wPct}%"></div>
+            </div>
+            <div class="w-16 text-right text-xs font-mono-num font-bold ${active ? 'text-emerald-400' : 'text-slate-300'}">${val}${unit}</div>
+          </div>`;
+      }).join('');
+
+      list.querySelectorAll('[data-jump-idx]').forEach(row => {
+        row.addEventListener('click', () => {
+          state.jumpSelectedIdx = Number(row.dataset.jumpIdx);
+          renderJumpModule();
+        });
+      });
+
+      drawJumpVideoCanvas();
+    }
+
+    function drawJumpVideoCanvas() {
+      const canvas = document.getElementById('jump-video-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const cur = state.jumps[state.jumpSelectedIdx] || state.jumps[state.jumps.length - 1];
+
+      // Gym background
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#111827');
+      bg.addColorStop(0.76, '#1f2937');
+      bg.addColorStop(0.77, '#0f172a');
+      bg.addColorStop(1, '#090d16');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Force plate mat
+      const groundY = H * 0.78;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(W * 0.25, groundY, W * 0.5, 10);
+
+      // Jump height parabola from frame 30 (takeoff) -> 54 (apex) -> 78 (landing)
+      let liftRatio = 0;
+      let phaseText = '准备下蹲';
+      if (state.jumpFrame >= 30 && state.jumpFrame <= 78) {
+        const u = (state.jumpFrame - 30) / 48; // 0..1
+        liftRatio = Math.sin(u * Math.PI);
+        phaseText = u < 0.15 ? 'Takeoff 起跳' : u > 0.85 ? 'Landing 落地' : 'Flight 腾空最高点';
+      } else if (state.jumpFrame > 78) {
+        phaseText = 'Landing 缓冲落地';
+      }
+      document.getElementById('jump-phase-badge').textContent = phaseText;
+
+      const maxLiftPx = Math.min(130, cur.height * 3.4);
+      const liftPx = liftRatio * maxLiftPx;
+      const curCm = cur.height * liftRatio;
+
+      // Vertical Real-Time Ruler
+      const rulerX = W * 0.56;
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(rulerX, 40); ctx.lineTo(rulerX, groundY); ctx.stroke();
+      for (let y = groundY; y >= 40; y -= 12) {
+        const major = ((groundY - y) % 36 === 0);
+        ctx.strokeStyle = major ? '#10b981' : 'rgba(16,185,129,0.4)';
+        ctx.beginPath(); ctx.moveTo(rulerX, y); ctx.lineTo(rulerX + (major ? 16 : 9), y); ctx.stroke();
+      }
+
+      // Athlete silhouette / skeleton jumping
+      const ax = W * 0.43;
+      const feetY = groundY - liftPx;
+      const hipY = feetY - 72;
+      const shY = hipY - 52;
+
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax, hipY); ctx.lineTo(ax, shY);
+      ctx.moveTo(ax, hipY); ctx.lineTo(ax - 14, feetY - 34); ctx.lineTo(ax - 10, feetY);
+      ctx.moveTo(ax, hipY); ctx.lineTo(ax + 14, feetY - 34); ctx.lineTo(ax + 10, feetY);
+      ctx.moveTo(ax, shY); ctx.lineTo(ax - 18, shY - 36);
+      ctx.moveTo(ax, shY); ctx.lineTo(ax + 18, shY - 36);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6ee7b7';
+      ctx.beginPath(); ctx.arc(ax, shY - 20, 12, 0, Math.PI * 2); ctx.fill();
+
+      // Real-time Height Callout Badge
+      const badgeY = Math.max(48, feetY - 96);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(rulerX + 20, badgeY - 18, 128, 34);
+      ctx.fillStyle = '#022c22';
+      ctx.font = 'bold 13px JetBrains Mono, monospace';
+      ctx.fillText(`▲ ${curCm.toFixed(1)} cm`, rulerX + 28, badgeY - 1);
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.fillText(state.jumpType, rulerX + 28, badgeY + 11);
+    }
+
+    // =========================================================================
+    // 11. VIEW 4: PERIODIZATION & DAILY WORKOUT EDITOR (LIGHT THEME)
+    // =========================================================================
+    function renderPeriodization() {
+      // Span buttons
+      document.querySelectorAll('.span-btn').forEach(btn => {
+        const active = Number(btn.dataset.span) === state.periodSpan;
+        btn.className = active
+          ? 'span-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white shadow-sm'
+          : 'span-btn px-2.5 py-1 rounded-lg text-slate-600 hover:bg-slate-200/70';
+      });
+
+      const grid = document.getElementById('period-calendar-grid');
+      const daysToShow = state.periodDays.slice(0, state.periodSpan);
+      grid.innerHTML = daysToShow.map(d => {
+        const selected = d.day === state.periodSelectedDay;
+        const badgeCls = d.phase === 'Power' ? 'bg-rose-500 text-white' : d.phase === 'Capacity' ? 'bg-emerald-500 text-white' : 'bg-purple-600 text-white';
+        return `
+          <div data-cal-day="${d.day}" class="p-2.5 rounded-xl border cursor-pointer transition bg-white ${selected ? 'border-slate-900 ring-2 ring-slate-900/15 shadow-md' : 'border-slate-200 hover:border-slate-400'}">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1.5">
+              <span>Day ${d.day}</span>
+              ${selected ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 text-white">Editing</span>' : ''}
+            </div>
+            <div class="text-[11px] font-extrabold text-center py-1 rounded-lg ${badgeCls}">${d.phase}</div>
+            <div class="text-[10px] font-mono-num text-slate-500 text-right mt-1.5">${d.meta}</div>
+          </div>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-cal-day]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.periodSelectedDay = Number(el.dataset.calDay);
+          renderPeriodization();
+        });
+      });
+
+      // Right Editor
+      const dayObj = state.periodDays.find(d => d.day === state.periodSelectedDay) || state.periodDays[15];
+      document.getElementById('editor-day-title').textContent = `Day ${dayObj.day} - ${dayObj.phase} Phase`;
+      document.getElementById('editor-day-meta').textContent = `Est. Duration: ${35 + dayObj.items.length * 12}m | ${dayObj.items.length} Exercises`;
+      document.getElementById('editor-phase-select').value = dayObj.phase;
+
+      const list = document.getElementById('editor-exercise-list');
+      list.innerHTML = dayObj.items.map((item, idx) => `
+        <div class="p-3 rounded-xl border ${item.superset ? 'border-purple-300 bg-purple-50/40' : 'border-slate-200 bg-slate-50/70'} space-y-2">
+          ${item.superset && (idx === 0 || !dayObj.items[idx - 1].superset) ? `<div class="text-[10px] font-extrabold text-purple-700 uppercase tracking-wider flex items-center gap-1"><i data-lucide="link" class="w-3 h-3"></i><span>${item.group || '3 Superset'}</span></div>` : ''}
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-mono-num font-bold">${item.code}</span>
+              <input data-ed-field="name" data-ed-idx="${idx}" type="text" value="${item.name}" class="font-bold text-xs text-slate-900 bg-transparent border-b border-transparent focus:border-slate-400 focus:outline-none w-40" />
+            </div>
+            <button data-ed-del="${idx}" class="text-slate-400 hover:text-rose-600 p-1" title="删除动作"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-[11px] font-mono-num">
+            <label class="bg-white border border-slate-200 rounded-lg px-2 py-1 flex items-center justify-between">
+              <span class="text-slate-400">REPS</span>
+              <input data-ed-field="reps" data-ed-idx="${idx}" type="number" min="1" max="30" value="${item.reps}" class="w-10 text-right font-bold text-slate-800 focus:outline-none" />
+            </label>
+            <label class="bg-white border border-slate-200 rounded-lg px-2 py-1 flex items-center justify-between">
+              <span class="text-slate-400">LB</span>
+              <input data-ed-field="weight" data-ed-idx="${idx}" type="number" min="0" step="5" value="${item.weight}" class="w-12 text-right font-bold text-slate-800 focus:outline-none" />
+            </label>
+            <label class="bg-white border border-slate-200 rounded-lg px-2 py-1 flex items-center justify-between">
+              <span class="text-slate-400">REST</span>
+              <input data-ed-field="rest" data-ed-idx="${idx}" type="number" min="15" step="15" value="${item.rest}" class="w-10 text-right font-bold text-slate-800 focus:outline-none" />
+            </label>
+          </div>
+        </div>`).join('');
+
+      list.querySelectorAll('[data-ed-field]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const idx = Number(inp.dataset.edIdx);
+          const field = inp.dataset.edField;
+          dayObj.items[idx][field] = field === 'name' ? inp.value : Number(inp.value);
+        });
+      });
+
+      list.querySelectorAll('[data-ed-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          dayObj.items.splice(Number(btn.dataset.edDel), 1);
+          renderPeriodization();
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 12. VIEW 5: HISTORY REVIEW & SESSION SUMMARY (LIGHT THEME)
+    // =========================================================================
+    let histLVChart = null;
+    let histScatterChart = null;
+    let histCustomChart = null;
+
+    function renderHistory() {
+      const vbtExercises = EXERCISES.filter(e => e.mode === 'vbt' && e.lvSets);
+      const sel = vbtExercises.find(e => e.id === state.histSelectedExId) || vbtExercises[0];
+
+      // Left List
+      const list = document.getElementById('hist-ex-list');
+      list.innerHTML = vbtExercises.map(ex => {
+        const active = ex.id === sel.id;
+        const pos = !ex.delta.startsWith('-');
+        return `
+          <button data-hist-ex="${ex.id}" class="w-full p-3 rounded-xl border text-left transition ${active ? 'bg-sky-50 border-sky-400 shadow-sm' : 'bg-slate-50/70 border-slate-200 hover:border-slate-300'}">
+            <div class="text-xs font-extrabold text-slate-900">${ex.name}</div>
+            <div class="flex items-center justify-between mt-1 font-mono-num text-xs">
+              <span class="font-bold text-slate-700">${ex.e1rm.toFixed(1)}kg</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${pos ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">(${ex.delta})</span>
+            </div>
+          </button>`;
+      }).join('');
+
+      list.querySelectorAll('[data-hist-ex]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.histSelectedExId = btn.dataset.histEx;
+          renderHistory();
+        });
+      });
+
+      // Compute Linear Regression & KPIs
+      const reg = computeLVRegression(sel.lvSets, sel.mvt || 0.35);
+      const totalReps = sel.lvSets.reduce((s, x) => s + x.reps, 0);
+      const totalVol = sel.lvSets.reduce((s, x) => s + x.w * x.reps, 0);
+      const bestVel = Math.max(...sel.lvSets.map(x => x.mv));
+
+      document.getElementById('hk-sets').textContent = sel.lvSets.length;
+      document.getElementById('hk-reps').textContent = totalReps;
+      document.getElementById('hk-vol').textContent = `${totalVol.toLocaleString()} kg`;
+      document.getElementById('hk-vel').textContent = `${bestVel.toFixed(2)} m/s`;
+
+      document.getElementById('hist-highlight-e1rm').textContent = `${reg.e1rm.toFixed(1)}kg`;
+      document.getElementById('hist-highlight-delta').textContent = `▲ ${sel.delta} vs last`;
+      document.getElementById('hist-slope').textContent = `${reg.slope.toFixed(4)} m/s·kg`;
+      document.getElementById('hist-mvt').textContent = `${(sel.mvt || 0.35).toFixed(2)} m/s`;
+      document.getElementById('hist-r2').textContent = reg.r2.toFixed(3);
+      document.getElementById('hist-scatter-load').textContent = `${sel.fixedLoad || 60}kg`;
+
+      // Table Breakdown
+      document.getElementById('hist-sets-tbody').innerHTML = sel.lvSets.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2 font-bold text-slate-900">Set ${s.set}</td>
+          <td class="py-2 px-2">${s.w.toFixed(1)} kg</td>
+          <td class="py-2 px-2">${s.reps}</td>
+          <td class="py-2 px-2 font-bold text-sky-600">${s.mv.toFixed(2)} m/s</td>
+          <td class="py-2 px-2">${s.rom} cm</td>
+        </tr>`).join('');
+
+      // 1. L-V Curve Chart (Actual points + Linear Regression + Dashed MVT Extrapolation)
+      const lvCtx = document.getElementById('hist-lv-chart');
+      if (histLVChart) histLVChart.destroy();
+      const minW = Math.max(20, sel.lvSets[0].w - 15);
+      const maxW = Math.ceil(reg.e1rm + 10);
+      histLVChart = new Chart(lvCtx, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: '实测组均速',
+              data: sel.lvSets.map(s => ({ x: s.w, y: s.mv })),
+              backgroundColor: '#0284c7',
+              pointRadius: 5.5
+            },
+            {
+              label: 'L-V 线性拟合与 MVT 外推',
+              type: 'line',
+              data: [
+                { x: minW, y: reg.slope * minW + reg.intercept },
+                { x: reg.e1rm, y: sel.mvt || 0.35 }
+              ],
+              borderColor: '#0f172a',
+              borderDash: [5, 4],
+              borderWidth: 2,
+              pointRadius: 0
+            },
+            {
+              label: `外推 e1RM (${reg.e1rm.toFixed(1)}kg)`,
+              data: [{ x: reg.e1rm, y: sel.mvt || 0.35 }],
+              backgroundColor: '#10b981',
+              borderColor: '#065f46',
+              borderWidth: 2,
+              pointRadius: 7
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: {
+            x: { title: { display: true, text: 'Load (kg)', font: { size: 10 } }, min: minW, max: maxW },
+            y: { title: { display: true, text: 'Mean Velocity (m/s)', font: { size: 10 } }, min: 0.1, max: 1.3 }
+          }
+        }
+      });
+
+      // 2. Fixed Load Historical Scatter
+      const scCtx = document.getElementById('hist-scatter-chart');
+      if (histScatterChart) histScatterChart.destroy();
+      const pts = Array.from({ length: 42 }, (_, i) => ({
+        x: i + 1,
+        y: Number((1.22 + Math.sin(i * 0.4) * 0.25 + ((i % 7) - 3) * 0.05 + (sel.e1rm % 10) * 0.015).toFixed(2))
+      }));
+      histScatterChart = new Chart(scCtx, {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: '历史单次速度 (m/s)',
+            data: pts,
+            backgroundColor: pts.map(p => p.y > 1.5 ? '#10b981' : p.y > 1.3 ? '#0284c7' : '#6366f1'),
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { display: false },
+            y: { min: 0.9, max: 2.2, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function addCustomHistoryChart() {
+      const slot = document.getElementById('hist-custom-chart-slot');
+      if (state.histCustomChartAdded) return;
+      state.histCustomChartAdded = true;
+      slot.className = 'card-light rounded-2xl p-4 flex flex-col justify-between';
+      slot.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-extrabold text-slate-900">Power-Load 功率曲线</h3>
+          <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">已扩展</span>
+        </div>
+        <div class="relative h-44 w-full"><canvas id="hist-extra-chart"></canvas></div>`;
+      const ctx = document.getElementById('hist-extra-chart');
+      histCustomChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['40%', '55%', '70%', '85%'],
+          datasets: [{ label: 'Mean Power (W)', data: [580, 742, 695, 510], backgroundColor: ['#38bdf8', '#10b981', '#6366f1', '#f59e0b'], borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+      showToast('已添加自定义功率-负荷图表！');
+    }
+
+    // =========================================================================
+    // 13. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function bindAllEvents() {
+      // Main Navigation
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        el.addEventListener('click', () => navigateTo(el.dataset.nav));
+      });
+      document.querySelectorAll('[data-launch-exec]').forEach(el => {
+        el.addEventListener('click', () => navigateTo('execute', el.dataset.launchExec));
+      });
+      document.querySelectorAll('.exec-subtab').forEach(btn => {
+        btn.addEventListener('click', () => switchExecSub(btn.dataset.sub));
+      });
+      document.querySelectorAll('[data-sub-jump]').forEach(btn => {
+        btn.addEventListener('click', () => switchExecSub(btn.dataset.subJump));
+      });
+
+      document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+        document.getElementById('mobile-nav').classList.toggle('hidden');
+      });
+
+      // Data source switcher
+      document.querySelectorAll('.src-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dataSource = btn.dataset.source;
+          renderSourceSwitcher();
+          showToast(`数据源切换为：${state.dataSource}`, 'info');
+        });
+      });
+
+      // Role toggle
+      document.getElementById('btn-role-toggle').addEventListener('click', () => {
+        state.role = state.role === 'coach' ? 'athlete' : 'coach';
+        document.getElementById('role-label').textContent = state.role === 'coach' ? '教练端' : '运动员端';
+        if (state.activeView === 'dashboard') renderDashboard();
+        showToast(`已切换至${state.role === 'coach' ? '教练管理' : '运动员个人'}视角`, 'info');
+      });
+
+      // Athlete dropdown
+      document.getElementById('athlete-select').addEventListener('change', (e) => {
+        state.athleteId = e.target.value;
+        if (state.activeView === 'dashboard') renderDashboard();
+        if (state.activeView === 'execute' && state.activeExecSub === 'jump') renderJumpModule();
+        showToast(`当前运动员：${ATHLETES[state.athleteId].name}`, 'info');
+      });
+
+      // TTS toggle
+      document.getElementById('btn-tts-toggle').addEventListener('click', () => {
+        state.ttsEnabled = !state.ttsEnabled;
+        const icon = document.getElementById('tts-icon');
+        icon.setAttribute('data-lucide', state.ttsEnabled ? 'volume-2' : 'volume-x');
+        icon.className = state.ttsEnabled ? 'w-4 h-4 text-emerald-400' : 'w-4 h-4 text-slate-500';
+        lucide.createIcons();
+        showToast(state.ttsEnabled ? '已开启 TTS 语音播报' : '已静音 TTS 语音播报', 'info');
+      });
+
+      // Dashboard Quick Start
+      document.getElementById('btn-dash-quickstart').addEventListener('click', () => navigateTo('execute', 'vbt'));
+
+      // Library Tabs & Search & Custom Modal
+      document.querySelectorAll('.lib-tab').forEach(btn => {
+        btn.addEventListener('click', () => { state.libCategory = btn.dataset.cat; renderLibrary(); });
+      });
+      document.getElementById('lib-search').addEventListener('input', (e) => { state.libSearch = e.target.value; renderLibrary(); });
+
+      const modal = document.getElementById('modal-custom-ex');
+      document.getElementById('btn-open-custom-ex').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('btn-close-custom-ex').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('btn-cancel-custom-ex').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('btn-save-custom-ex').addEventListener('click', () => {
+        const name = document.getElementById('new-ex-name').value.trim();
+        if (!name) return showToast('请输入动作名称', 'warn');
+        const cat = document.getElementById('new-ex-cat').value;
+        const mvt = Number(document.getElementById('new-ex-mvt').value) || 0.35;
+        const e1rm = Number(document.getElementById('new-ex-e1rm').value) || 100;
+        const newId = 'ex-custom-' + Date.now();
+        EXERCISES.unshift({
+          id: newId, name, cn: '自定义', cat, mvt, e1rm, delta: 'NEW', fav: true, custom: true,
+          mode: cat === '冲刺跑' || cat === '505测试' ? 'sprint' : cat === '跳跃' ? 'jump' : 'vbt',
+          lvSets: [{ set: 1, w: Math.round(e1rm * 0.5), reps: 5, mv: 0.92, rom: 42 }, { set: 2, w: Math.round(e1rm * 0.7), reps: 3, mv: 0.65, rom: 41 }]
+        });
+        state.libSelectedId = newId;
+        state.libCategory = 'Custom';
+        modal.classList.add('hidden');
+        document.getElementById('new-ex-name').value = '';
+        renderLibrary();
+        showToast(`已添加自定义动作：${name}`);
+      });
+
+      // VBT Execution Controls
+      document.getElementById('btn-weight-minus').addEventListener('click', () => {
+        state.vbtCurrentWeight = Math.max(5, state.vbtCurrentWeight - 2.5);
+        renderVBT();
+      });
+      document.getElementById('btn-weight-plus').addEventListener('click', () => {
+        state.vbtCurrentWeight = Math.min(350, state.vbtCurrentWeight + 2.5);
+        renderVBT();
+      });
+      document.getElementById('vbt-rom-select').addEventListener('change', (e) => {
+        state.vbtRomFilter = Number(e.target.value);
+        showToast(`ROM 位移过滤阈值已设为 ${state.vbtRomFilter}cm`, 'info');
+      });
+      document.getElementById('btn-sim-rep').addEventListener('click', simulateVBTRep);
+      document.getElementById('btn-open-fs-card').addEventListener('click', () => switchExecSub('fullscreen'));
+      document.getElementById('btn-reset-set').addEventListener('click', () => {
+        state.vbtReps = [];
+        renderVBT();
+        showToast('已清空本组次数，准备开始新一组', 'info');
+      });
+
+      // Rest timer toggle
+      document.getElementById('btn-rest-toggle').addEventListener('click', () => {
+        if (state.vbtRestRunning) {
+          clearInterval(restTimerInterval);
+          state.vbtRestRunning = false;
+          showToast('组间计时已暂停', 'info');
+        } else {
+          state.vbtRestRunning = true;
+          clearInterval(restTimerInterval);
+          restTimerInterval = setInterval(() => {
+            state.vbtRestSec += 1;
+            const mm = Math.floor(state.vbtRestSec / 60);
+            const ss = String(state.vbtRestSec % 60).padStart(2, '0');
+            document.getElementById('vbt-rest-timer').textContent = `${mm}:${ss}`;
+            state.fsMetrics.restSec += 1;
+            if (state.activeExecSub === 'fullscreen') {
+              document.getElementById('fs-timer').textContent = `${mm}:${ss}.0`;
+            }
+          }, 1000);
+          showToast('组间休息计时开始', 'info');
+        }
+      });
+
+      // Fullscreen next rep
+      document.getElementById('btn-fs-next-rep').addEventListener('click', () => {
+        simulateVBTRep();
+        renderFullscreenCard();
+      });
+
+      // Biomechanics crosshair & zoom
+      const bioCanvas = document.getElementById('bio-canvas');
+      function handleBioPointer(clientX) {
+        const rect = bioCanvas.getBoundingClientRect();
+        const relX = (clientX - rect.left) / rect.width;
+        const padLFrac = 56 / 960, padRFrac = 46 / 960;
+        const tFrac = Math.max(0, Math.min(1, (relX - padLFrac) / (1 - padLFrac - padRFrac)));
+        const maxMs = Math.round(450 / state.bioZoom);
+        state.bioCursorMs = Math.round(10 + tFrac * (maxMs - 10));
+        drawBiomechCanvas();
+      }
+      bioCanvas.addEventListener('mousemove', (e) => handleBioPointer(e.clientX));
+      bioCanvas.addEventListener('touchmove', (e) => { if (e.touches[0]) handleBioPointer(e.touches[0].clientX); }, { passive: true });
+      document.getElementById('bio-zoom').addEventListener('input', (e) => {
+        state.bioZoom = Number(e.target.value);
+        renderBiomechanics();
+      });
+
+      // Sprint & 505 Controls
+      document.getElementById('sprint-scrubber').addEventListener('input', (e) => {
+        state.sprintFrame = Number(e.target.value);
+        drawSprintFrame();
+      });
+      document.getElementById('btn-sprint-contact').addEventListener('click', () => {
+        state.sprintFrame = 66;
+        drawSprintFrame();
+        showToast('已跳转至左脚触地瞬间 (Frame 66)', 'info');
+      });
+      document.getElementById('btn-sprint-turn').addEventListener('click', () => {
+        state.sprintFrame = 88;
+        drawSprintFrame();
+        showToast('已跳转至 505 折返减速临界帧 (Frame 88)', 'info');
+      });
+      document.getElementById('btn-sprint-mode').addEventListener('click', () => {
+        const modes = ['DUAL-MODE: IMU + CV', 'CV ONLY', 'IMU ONLY'];
+        state.sprintMode = modes[(modes.indexOf(state.sprintMode) + 1) % modes.length];
+        renderSprintModule();
+      });
+      document.getElementById('btn-sprint-play').addEventListener('click', () => {
+        state.sprintPlaying = !state.sprintPlaying;
+        if (sprintAnimId) cancelAnimationFrame(sprintAnimId);
+        if (state.sprintPlaying) {
+          const step = () => {
+            if (!state.sprintPlaying) return;
+            state.sprintFrame = state.sprintFrame >= 108 ? 1 : state.sprintFrame + 1;
+            drawSprintFrame();
+            sprintAnimId = requestAnimationFrame(step);
+          };
+          sprintAnimId = requestAnimationFrame(step);
+        }
+      });
+      document.getElementById('btn-sprint-sim').addEventListener('click', () => {
+        const s10 = Number((1.95 + Math.random() * 0.3).toFixed(2));
+        const s20 = Number((s10 + 1.48 + Math.random() * 0.15).toFixed(2));
+        const s30 = Number((s20 + 1.38 + Math.random() * 0.15).toFixed(2));
+        state.sprintData = {
+          s10, s20, s30,
+          decel: Number((1.05 + Math.random() * 0.2).toFixed(2)),
+          reaccel: Number((1.32 + Math.random() * 0.2).toFixed(2)),
+          peakVel: Number((6.85 + Math.random() * 0.55).toFixed(2))
+        };
+        renderSprintModule();
+        showToast(`新冲刺测试完成 · 峰值速度 ${state.sprintData.peakVel} m/s`);
+      });
+
+      // Jump Test Controls
+      document.querySelectorAll('.jtype-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.jumpType = btn.dataset.jtype;
+          document.querySelectorAll('.jtype-btn').forEach(b => {
+            b.className = b.dataset.jtype === state.jumpType ? 'jtype-btn px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950' : 'jtype-btn px-2.5 py-1 rounded-md text-slate-400';
+          });
+          drawJumpVideoCanvas();
+        });
+      });
+      document.querySelectorAll('.jmetric-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.jumpMetricTab = btn.dataset.jmetric;
+          document.querySelectorAll('.jmetric-btn').forEach(b => {
+            b.className = b.dataset.jmetric === state.jumpMetricTab ? 'jmetric-btn px-2 py-0.5 rounded bg-slate-700 text-white' : 'jmetric-btn px-2 py-0.5 rounded text-slate-400';
+          });
+          renderJumpModule();
+        });
+      });
+      document.getElementById('btn-jump-takeoff').addEventListener('click', () => { state.jumpFrame = 30; drawJumpVideoCanvas(); });
+      document.getElementById('btn-jump-landing').addEventListener('click', () => { state.jumpFrame = 78; drawJumpVideoCanvas(); });
+      document.getElementById('btn-jump-reset').addEventListener('click', () => { state.jumpFrame = 54; drawJumpVideoCanvas(); });
+      document.getElementById('btn-jump-prev').addEventListener('click', () => { state.jumpFrame = Math.max(0, state.jumpFrame - 6); drawJumpVideoCanvas(); });
+      document.getElementById('btn-jump-next').addEventListener('click', () => { state.jumpFrame = Math.min(100, state.jumpFrame + 6); drawJumpVideoCanvas(); });
+      document.getElementById('btn-jump-play').addEventListener('click', () => {
+        state.jumpPlaying = !state.jumpPlaying;
+        if (jumpAnimId) cancelAnimationFrame(jumpAnimId);
+        if (state.jumpPlaying) {
+          const step = () => {
+            if (!state.jumpPlaying) return;
+            state.jumpFrame = state.jumpFrame >= 100 ? 0 : state.jumpFrame + 1;
+            drawJumpVideoCanvas();
+            jumpAnimId = requestAnimationFrame(step);
+          };
+          jumpAnimId = requestAnimationFrame(step);
+        }
+      });
+      document.getElementById('btn-sim-jump').addEventListener('click', () => {
+        const flightMs = Math.round(470 + Math.random() * 65);
+        const t = flightMs / 1000;
+        const height = Number((((t / 2) * (t / 2) * 9.81 * 0.5) * 100 * 4).toFixed(1)); // (t^2 * g / 8) * 100
+        const exactH = Number(((t * t * 9.81 / 8) * 100).toFixed(1));
+        const vel = Number(((9.81 * t) / 2).toFixed(2));
+        const contactMs = Math.round(620 + Math.random() * 110);
+        const rsi = Number(((exactH / 100) / (contactMs / 1000)).toFixed(2));
+        const athW = ATHLETES[state.athleteId].weight;
+        const impulse = Math.round(athW * vel);
+        const num = state.jumps.length + 1;
+        state.jumps.forEach(j => { j.label = j.label.replace(' (Current)', ''); });
+        state.jumps.push({ id: num, label: `Jump ${num} (Current)`, height: exactH, velocity: vel, flightMs, rsi, contactMs, impulse });
+        if (state.jumps.length > 6) state.jumps.shift();
+        state.jumpSelectedIdx = state.jumps.length - 1;
+        state.jumpFrame = 54;
+        renderJumpModule();
+        showToast(`新跳跃完成：${exactH} cm · RSI ${rsi}`);
+      });
+
+      // Periodization Controls
+      document.querySelectorAll('.span-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.periodSpan = Number(btn.dataset.span); renderPeriodization(); });
+      });
+      document.getElementById('editor-phase-select').addEventListener('change', (e) => {
+        const dayObj = state.periodDays.find(d => d.day === state.periodSelectedDay);
+        if (dayObj) {
+          dayObj.phase = e.target.value;
+          dayObj.meta = dayObj.phase === 'Power' ? '0.75 m/s' : dayObj.phase === 'Strength' ? '0.50 m/s' : '90 min';
+          renderPeriodization();
+        }
+      });
+      document.getElementById('btn-ed-add-ex').addEventListener('click', () => {
+        const dayObj = state.periodDays.find(d => d.day === state.periodSelectedDay);
+        if (dayObj) {
+          dayObj.items.push({ id: 'w-' + Date.now(), code: `${dayObj.items.length + 1}A`, name: 'Barbell Squat', reps: 5, weight: 135, rest: 90, superset: false });
+          renderPeriodization();
+        }
+      });
+      document.getElementById('btn-ed-add-superset').addEventListener('click', () => {
+        const dayObj = state.periodDays.find(d => d.day === state.periodSelectedDay);
+        if (dayObj) {
+          const g = dayObj.items.length + 1;
+          dayObj.items.push({ id: 'w-' + Date.now() + 'a', code: `${g}A`, name: 'Pull-ups', reps: 8, weight: 0, rest: 45, superset: true, group: `${g} Superset` });
+          dayObj.items.push({ id: 'w-' + Date.now() + 'b', code: `${g}B`, name: 'Overhead Press', reps: 6, weight: 95, rest: 75, superset: true, group: `${g} Superset` });
+          renderPeriodization();
+        }
+      });
+      document.getElementById('btn-ed-duplicate').addEventListener('click', () => {
+        const dayObj = state.periodDays.find(d => d.day === state.periodSelectedDay);
+        if (dayObj && dayObj.items.length) {
+          const last = dayObj.items[dayObj.items.length - 1];
+          dayObj.items.push({ ...last, id: 'w-' + Date.now(), code: `${dayObj.items.length + 1}A` });
+          renderPeriodization();
+        }
+      });
+      document.getElementById('btn-ed-save').addEventListener('click', () => {
+        try { localStorage.setItem('vbt_pro_period_days', JSON.stringify(state.periodDays)); } catch (e) {}
+        showToast(`Day ${state.periodSelectedDay} 课表已保存！`);
+      });
+      document.getElementById('btn-ed-publish').addEventListener('click', () => {
+        try { localStorage.setItem('vbt_pro_period_days', JSON.stringify(state.periodDays)); } catch (e) {}
+        showToast(`已发布 Day ${state.periodSelectedDay} 课表至运动员 ${ATHLETES[state.athleteId].name} 的今日计划！`);
+      });
+
+      // History Add Chart
+      document.getElementById('hist-custom-chart-slot').addEventListener('click', addCustomHistoryChart);
+
+      // Keyboard shortcut: Space to simulate rep in VBT mode
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && state.activeView === 'execute' && state.activeExecSub === 'vbt' && document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault();
+          simulateVBTRep();
+        }
+      });
+    }
+
+    // Boot App
+    window.addEventListener('DOMContentLoaded', () => {
+      bindAllEvents();
+      lucide.createIcons();
+      navigateTo('execute', 'vbt');
+    });
+  </script>
+</body>
+</html>
