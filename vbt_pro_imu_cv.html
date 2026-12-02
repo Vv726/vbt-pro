@@ -116,22 +116,25 @@
 
       <!-- Primary Nav Tabs (Desktop) -->
       <nav id="desktop-nav" class="hidden lg:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-800/80">
-        <button data-nav="dashboard" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <button data-nav="dashboard" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-all">
           <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i><span>训练主页</span>
         </button>
-        <button data-nav="advisor" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <button data-nav="advisor" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-all">
           <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>AI 训练顾问</span>
         </button>
-        <button data-nav="library" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <button data-nav="library" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-all">
           <i data-lucide="dumbbell" class="w-3.5 h-3.5"></i><span>动作库与测试</span>
         </button>
-        <button data-nav="execute" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <button data-nav="execute" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-all">
           <i data-lucide="gauge" class="w-3.5 h-3.5"></i><span>训练执行引擎</span>
         </button>
-        <button data-nav="periodization" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <button data-nav="liveanalysis" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-all">
+          <i data-lucide="radio" class="w-3.5 h-3.5"></i><span>实时赛场分析</span>
+        </button>
+        <button data-nav="periodization" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-all">
           <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i><span>周期排课</span>
         </button>
-        <button data-nav="history" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <button data-nav="history" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-all">
           <i data-lucide="line-chart" class="w-3.5 h-3.5"></i><span>历史复盘</span>
         </button>
       </nav>
@@ -183,6 +186,9 @@
         <button data-nav="execute" class="nav-tab-m px-2.5 py-2 rounded-lg text-xs font-semibold text-left flex items-center gap-1.5">
           <i data-lucide="gauge" class="w-3.5 h-3.5"></i>训练执行引擎
         </button>
+        <button data-nav="liveanalysis" class="nav-tab-m px-2.5 py-2 rounded-lg text-xs font-semibold text-left flex items-center gap-1.5">
+          <i data-lucide="radio" class="w-3.5 h-3.5"></i>实时赛场分析
+        </button>
         <button data-nav="periodization" class="nav-tab-m px-2.5 py-2 rounded-lg text-xs font-semibold text-left flex items-center gap-1.5">
           <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>周期排课
         </button>
@@ -220,9 +226,14 @@
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="text-xs text-slate-400 font-medium">切换训练者档案（根据不同基础水平匹配方案）</div>
-              <button data-nav="advisor" class="px-3 py-1 rounded-lg bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 hover:from-emerald-500/30 hover:to-cyan-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>AI 顾问重新评估与排课</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button data-nav="liveanalysis" class="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="radio" class="w-3.5 h-3.5"></i><span>实时赛场分析与回放</span>
+                </button>
+                <button data-nav="advisor" class="px-3 py-1 rounded-lg bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 hover:from-emerald-500/30 hover:to-cyan-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>AI 顾问重新评估与排课</span>
+                </button>
+              </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="dash-athlete-cards"></div>
           </div>
@@ -1363,6 +1374,162 @@
 
     </section>
 
+
+    <!-- ==================== VIEW 6: LIVE BROADCAST ANALYSIS & REPLAY (IMG1 LEFT + IMG2 RIGHT) ==================== -->
+    <section id="view-liveanalysis" class="app-view hidden space-y-4">
+      <!-- Top Control Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-[#0a1220] border border-cyan-500/30 rounded-2xl px-4 py-2.5 shadow-lg shadow-cyan-500/5">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black tracking-wider animate-pulse">LIVE</span>
+          <h1 class="text-sm sm:text-base font-extrabold text-white tracking-tight">实时赛场分析与慢动作复盘 (Live Screen &amp; Athlete Replay)</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="live-sport-select" class="bg-slate-900 border border-cyan-500/40 rounded-lg px-2.5 py-1.5 text-xs font-bold text-cyan-200 focus:outline-none">
+            <option value="polevault">撑杆跳高 · LI WEI (CHN) 6.10M</option>
+            <option value="vbt">VBT 高拉爆发力 · 张伟 137.7kg</option>
+            <option value="sprint">30m 冲刺跑 · 李明 7.08 m/s</option>
+          </select>
+          <button id="btn-live-play" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold flex items-center gap-1 transition">
+            <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span id="live-play-text">暂停/播放</span>
+          </button>
+          <button id="btn-live-new-attempt" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold transition">+ 模拟下一次试跳/试举</button>
+          <button id="btn-live-focus" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 font-bold transition" title="隐藏顶部导航，仅展示当前单页">纯净单页</button>
+        </div>
+      </div>
+
+      <!-- Main Two-Column Layout: Left (Image 1 Left) + Right (Image 2 Right) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+        <!-- LEFT PANEL (图一左边): Live-Time Screen View (16:9) + 6 Rectangular Real-Time Data Bar Cards -->
+        <div class="xl:col-span-8 flex flex-col gap-3">
+          <!-- Live Screen Container -->
+          <div class="rounded-2xl border-2 border-cyan-400/70 bg-[#060b14] shadow-[0_0_25px_rgba(34,211,238,0.12)] overflow-hidden flex flex-col">
+            <!-- Broadcast Ticker Header -->
+            <div class="px-3.5 py-2 bg-gradient-to-r from-[#0b1526] via-[#102038] to-[#0b1526] border-b border-cyan-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 font-bold">
+                <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black tracking-wider">LIVE</span>
+                <span id="live-header-banner" class="text-slate-100 tracking-wide font-mono-num">WORLD ATHLETICS LIVE | POLE VAULT FINAL | ATHLETE: <span class="text-amber-300">LI WEI (CHN)</span> | JUMP #3: <span class="text-cyan-300">6.10M</span></span>
+              </div>
+              <span class="text-[11px] font-mono-num text-emerald-400">CV + IMU 120FPS SYNC</span>
+            </div>
+
+            <!-- 16:9 Live CV Canvas -->
+            <div class="relative w-full aspect-video bg-[#070c16]">
+              <canvas id="live-main-canvas" width="960" height="540" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Bottom 6 Rectangular Real-Time Data Cards (图一底部样式) -->
+          <div class="rounded-2xl border border-cyan-500/50 bg-[#070d18] p-2.5 shadow-[0_0_20px_rgba(34,211,238,0.08)]">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" id="live-6cards-grid">
+              <!-- Card 1: Approach Speed -->
+              <div class="rounded-xl border border-cyan-400/50 bg-[#0b1526] p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-extrabold text-amber-300 tracking-wider uppercase truncate" id="lc-t1">1. APPROACH SPEED</div>
+                <canvas id="lc-spark-1" width="120" height="44" class="w-full h-11 my-1"></canvas>
+                <div class="text-lg font-black font-mono-num text-white text-center" id="lc-v1">9.4 <span class="text-xs text-slate-300">M/S</span></div>
+              </div>
+              <!-- Card 2: Pole / Joint Angle -->
+              <div class="rounded-xl border border-cyan-400/50 bg-[#0b1526] p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-extrabold text-amber-300 tracking-wider uppercase truncate" id="lc-t2">2. POLE ANGLE</div>
+                <canvas id="lc-spark-2" width="120" height="44" class="w-full h-11 my-1"></canvas>
+                <div class="text-lg font-black font-mono-num text-white text-center" id="lc-v2">78.2°</div>
+              </div>
+              <!-- Card 3: Apex Height -->
+              <div class="rounded-xl border border-cyan-400/50 bg-[#0b1526] p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-extrabold text-amber-300 tracking-wider uppercase truncate" id="lc-t3">3. APEX HEIGHT</div>
+                <canvas id="lc-spark-3" width="120" height="44" class="w-full h-11 my-1"></canvas>
+                <div class="text-lg font-black font-mono-num text-white text-center" id="lc-v3">6.18 <span class="text-xs text-slate-300">M</span></div>
+              </div>
+              <!-- Card 4: Take-off Velocity -->
+              <div class="rounded-xl border border-cyan-400/50 bg-[#0b1526] p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-extrabold text-amber-300 tracking-wider uppercase truncate" id="lc-t4">4. TAKE-OFF VELOCITY</div>
+                <canvas id="lc-spark-4" width="120" height="44" class="w-full h-11 my-1"></canvas>
+                <div class="text-lg font-black font-mono-num text-white text-center" id="lc-v4">8.8 <span class="text-xs text-slate-300">M/S</span></div>
+              </div>
+              <!-- Card 5: Bar Clearance -->
+              <div class="rounded-xl border border-cyan-400/50 bg-[#0b1526] p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-extrabold text-amber-300 tracking-wider uppercase truncate" id="lc-t5">5. BAR CLEARANCE</div>
+                <canvas id="lc-spark-5" width="120" height="44" class="w-full h-11 my-1"></canvas>
+                <div class="text-lg font-black font-mono-num text-white text-center" id="lc-v5">6.10 <span class="text-xs text-slate-300">M</span></div>
+              </div>
+              <!-- Card 6: Success Rate -->
+              <div class="rounded-xl border border-cyan-400/50 bg-[#0b1526] p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-extrabold text-amber-300 tracking-wider uppercase truncate" id="lc-t6">6. SUCCESS RATE</div>
+                <canvas id="lc-spark-6" width="120" height="44" class="w-full h-11 my-1"></canvas>
+                <div class="text-lg font-black font-mono-num text-white text-center" id="lc-v6">94.5%</div>
+              </div>
+            </div>
+            <div class="text-center text-[10px] font-bold tracking-[0.22em] text-cyan-300/80 uppercase mt-2">
+              REAL-TIME DATA BAR — DATA FLASHES AND UPDATES LIVE
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL (图二右边): Athlete Profile (Top-Right) + Slow-Mo Replay + Key Metrics Comparison + Professional Insights -->
+        <div class="xl:col-span-4 rounded-2xl border-2 border-cyan-400/70 bg-[#07101f] p-4 shadow-[0_0_25px_rgba(34,211,238,0.12)] flex flex-col justify-between gap-3.5">
+          <!-- 1. ATHLETE PROFILE (右上角运动员档案) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="text-sm font-black tracking-wide text-white uppercase">
+                ATHLETE PROFILE: <span id="lp-name-title" class="text-amber-300">LI WEI</span>
+              </div>
+              <span class="text-[10px] font-mono-num px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">档案已同步</span>
+            </div>
+            <div class="rounded-xl border border-cyan-500/40 bg-[#0b182d] p-2.5 flex items-center gap-3">
+              <!-- Athlete Avatar Portrait -->
+              <div id="lp-avatar" class="w-14 h-14 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-cyan-400 flex items-center justify-center font-black text-slate-950 text-lg shrink-0 border border-white/30 shadow-md">
+                LW
+              </div>
+              <div class="min-w-0 flex-1 font-mono-num text-[11px] space-y-1">
+                <div class="font-bold text-white truncate">ATHLETE: <span id="lp-fullname" class="text-amber-300">LI WEI (CHN)</span></div>
+                <div class="text-slate-300">SPEED: <strong id="lp-speed" class="text-cyan-300">9.4 M/S</strong> | PB: <strong id="lp-pb" class="text-emerald-300">6.10M</strong></div>
+                <div class="text-slate-300">ANGLE: <strong id="lp-angle" class="text-amber-300">78.2°</strong> | <span id="lp-attempt" class="text-white">JUMP #3: 6.10M</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. SLOW-MO REPLAY WINDOW -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-extrabold tracking-wider text-white uppercase">SLOW-MO REPLAY</span>
+              <div class="flex items-center gap-1.5">
+                <button data-slowmo="0.25" class="slowmo-btn px-1.5 py-0.5 rounded text-[10px] font-mono-num bg-cyan-500 text-slate-950 font-bold">0.25x</button>
+                <button data-slowmo="0.5" class="slowmo-btn px-1.5 py-0.5 rounded text-[10px] font-mono-num bg-slate-800 text-slate-300">0.5x</button>
+                <span id="live-replay-ts" class="font-mono-num text-[11px] text-cyan-300 font-bold ml-1">00:00:06:12</span>
+              </div>
+            </div>
+            <div class="relative rounded-xl overflow-hidden border border-cyan-500/40 bg-[#050a14]">
+              <canvas id="live-replay-canvas" width="420" height="175" class="w-full h-[155px] block"></canvas>
+              <input id="live-replay-scrubber" type="range" min="0" max="100" value="62" class="w-full accent-cyan-400 cursor-pointer block h-1.5 bg-slate-800" />
+            </div>
+          </div>
+
+          <!-- 3. KEY METRICS COMPARISON (Grouped Bar Chart: Athlete vs Season Average) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold tracking-wider text-white uppercase">KEY METRICS COMPARISON</span>
+              <span class="text-[10px] text-slate-400">当前 vs 赛季均值</span>
+            </div>
+            <div class="rounded-xl bg-[#0a1426] border border-slate-800 p-2">
+              <div class="relative h-44 w-full">
+                <canvas id="live-compare-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. PROFESSIONAL INSIGHTS -->
+          <div class="rounded-xl bg-[#0a1426] border border-cyan-500/30 p-3 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold tracking-wider text-white uppercase">PROFESSIONAL INSIGHTS</span>
+              <span class="text-[10px] font-semibold text-cyan-300">Expert Biomech AI</span>
+            </div>
+            <p id="live-insights-text" class="text-[11px] text-slate-300 leading-relaxed">
+              Athlete executed peak horizontal speed (9.4m/s) into the plant. Optimal pole angle (78.2°) generated immense lift for a 6.18m apex. Exceptional clearance over 6.10M. Analysis by Coach Zhang Qingshan.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 4: PERIODIZATION & SCHEDULING (LIGHT THEME) ==================== -->
     <section id="view-periodization" class="app-view hidden">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -1874,6 +2041,7 @@
 
       if (view === 'dashboard') renderDashboard();
       if (view === 'advisor') renderAdvisor();
+      if (view === 'liveanalysis') renderLiveAnalysis();
       if (view === 'library') renderLibrary();
       if (view === 'execute') switchExecSub(state.activeExecSub);
       if (view === 'periodization') renderPeriodization();
@@ -3441,6 +3609,42 @@
         inp.value = '';
       });
 
+      // Live Analysis & Replay Events
+      document.getElementById('live-sport-select').addEventListener('change', (e) => {
+        liveState.sport = e.target.value;
+        liveState.progress = 48;
+        renderLiveAnalysis();
+      });
+      document.getElementById('btn-live-play').addEventListener('click', () => {
+        liveState.playing = !liveState.playing;
+        document.getElementById('live-play-text').textContent = liveState.playing ? '暂停/播放' : '继续播放';
+        startLiveLoop();
+      });
+      document.getElementById('live-replay-scrubber').addEventListener('input', (e) => {
+        liveState.playing = false;
+        liveState.progress = Number(e.target.value);
+        drawLiveCanvases();
+      });
+      document.querySelectorAll('.slowmo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          liveState.slowMoSpeed = Number(btn.dataset.slowmo);
+          document.querySelectorAll('.slowmo-btn').forEach(b => {
+            b.className = b === btn ? 'slowmo-btn px-1.5 py-0.5 rounded text-[10px] font-mono-num bg-cyan-500 text-slate-950 font-bold' : 'slowmo-btn px-1.5 py-0.5 rounded text-[10px] font-mono-num bg-slate-800 text-slate-300';
+          });
+        });
+      });
+      document.getElementById('btn-live-focus').addEventListener('click', () => {
+        const hdr = document.getElementById('top-header');
+        const hidden = hdr.classList.toggle('hidden');
+        document.getElementById('btn-live-focus').textContent = hidden ? '显示导航栏' : '纯净单页';
+      });
+      document.getElementById('btn-live-new-attempt').addEventListener('click', () => {
+        liveState.progress = 15;
+        liveState.playing = true;
+        renderLiveAnalysis();
+        showToast('已触发新一轮实时采集与同步回放！');
+      });
+
       // Keyboard shortcut: Space to simulate rep in VBT mode
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Space' && state.activeView === 'execute' && state.activeExecSub === 'vbt' && document.activeElement.tagName !== 'INPUT') {
@@ -3807,11 +4011,303 @@
       ctx.beginPath(); ctx.arc(cx + 6, cy - 4, 5, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Boot App
+
+    // =========================================================================
+    // 16. LIVE BROADCAST ANALYSIS & REPLAY ENGINE (Image 1 Left + Image 2 Right)
+    // =========================================================================
+    const LIVE_PRESETS = {
+      polevault: {
+        banner: 'WORLD ATHLETICS LIVE | POLE VAULT FINAL | ATHLETE: LI WEI (CHN) | JUMP #3: 6.10M',
+        name: 'LI WEI', fullname: 'LI WEI (CHN)', avatar: 'LW',
+        speed: '9.4 M/S', pb: '6.10M', angle: '78.2°', attempt: 'JUMP #3: 6.10M',
+        cards: [
+          { title: '1. APPROACH SPEED', val: '9.4 M/S', type: 'spark', data: [6.2, 7.1, 8.0, 8.6, 9.1, 9.4] },
+          { title: '2. POLE ANGLE', val: '78.2°', type: 'arc', ratio: 0.78 },
+          { title: '3. APEX HEIGHT', val: '6.18 M', type: 'vbar', ratio: 0.92 },
+          { title: '4. TAKE-OFF VELOCITY', val: '8.8 M/S', type: 'scurve', ratio: 0.88 },
+          { title: '5. BAR CLEARANCE', val: '6.10 M', type: 'clear', ratio: 0.85 },
+          { title: '6. SUCCESS RATE', val: '94.5%', type: 'gauge', ratio: 0.945 }
+        ],
+        compareLabels: ['Approach', 'Angle/10', 'Apex', 'Takeoff', 'Clearance', 'Success/10'],
+        currentVals: [9.4, 7.82, 6.18, 8.8, 6.10, 9.45],
+        seasonVals: [8.9, 7.55, 6.02, 8.4, 5.95, 9.10],
+        insight: '运动员助跑末端达到峰值水平速度 (9.4 m/s)，插穴起跳杆角 (78.2°) 处于理想力学窗口，能量转化充分，越过 6.10M 横杆时最高点达 6.18M（净空余量 +8cm）。'
+      },
+      vbt: {
+        banner: 'VBT LAB LIVE | CLEAN PULL POWER BLOCK | ATHLETE: 张伟 (CHN) | SET #2: 55.0 KG',
+        name: '张伟', fullname: '张伟 · 力量专项', avatar: 'ZW',
+        speed: '0.84 M/S', pb: '137.7KG', angle: '86.5°', attempt: 'SET #2 · REP 4',
+        cards: [
+          { title: '1. PEAK VELOCITY', val: '1.42 M/S', type: 'spark', data: [0.6, 0.9, 1.1, 1.35, 1.42, 1.38] },
+          { title: '2. BAR PATH ANGLE', val: '86.5°', type: 'arc', ratio: 0.86 },
+          { title: '3. BAR ROM HEIGHT', val: '45.2 CM', type: 'vbar', ratio: 0.84 },
+          { title: '4. MEAN VELOCITY', val: '0.84 M/S', type: 'scurve', ratio: 0.82 },
+          { title: '5. PEAK POWER', val: '1,976 W', type: 'clear', ratio: 0.88 },
+          { title: '6. VEL STABILITY', val: '92.4%', type: 'gauge', ratio: 0.924 }
+        ],
+        compareLabels: ['PeakVel', 'MeanVel*10', 'Power/200', 'ROM/5', 'RFD/600', 'Sym/10'],
+        currentVals: [1.42, 8.4, 9.88, 9.04, 9.1, 9.24],
+        seasonVals: [1.31, 7.8, 8.95, 8.80, 8.4, 9.00],
+        insight: '本次高拉向心阶段平均速度 0.84 m/s，处于最佳爆发力输出区间；杠铃矢状面偏移仅 ±1.2cm，发力角 86.5° 接近垂直做功，功率输出较赛季均值提升 10.4%。'
+      },
+      sprint: {
+        banner: 'TRACK BIOMECH LIVE | 30M SPRINT & COD | ATHLETE: 李明 (CHN) | RUN #2: 5.18S',
+        name: '李明', fullname: '李明 · 速度爆发', avatar: 'LM',
+        speed: '7.08 M/S', pb: '5.18S', angle: '48.6°', attempt: 'RUN #2: 30M',
+        cards: [
+          { title: '1. PEAK VELOCITY', val: '7.08 M/S', type: 'spark', data: [3.2, 4.8, 5.9, 6.6, 7.02, 7.08] },
+          { title: '2. SHIN ANGLE', val: '48.6°', type: 'arc', ratio: 0.54 },
+          { title: '3. STRIDE LENGTH', val: '1.32 M', type: 'vbar', ratio: 0.88 },
+          { title: '4. 0-10M ACCEL', val: '2.18 S', type: 'scurve', ratio: 0.85 },
+          { title: '5. CONTACT TIME', val: '183 MS', type: 'clear', ratio: 0.80 },
+          { title: '6. L/R SYMMETRY', val: '95.8%', type: 'gauge', ratio: 0.958 }
+        ],
+        compareLabels: ['PeakVel', 'Accel', 'Stride*5', 'Freq', 'Sym/10', 'Eff/10'],
+        currentVals: [7.08, 8.2, 6.6, 8.9, 9.58, 9.3],
+        seasonVals: [6.75, 7.8, 6.25, 8.5, 9.20, 8.9],
+        insight: '起跑前 10 米躯干前倾角 48.6° 推进充分，进入高速巡航后步幅稳定在 1.32m、触地时间缩短至 183ms，峰值速度达到 7.08 m/s 刷新个人赛季最佳。'
+      }
+    };
+
+    const liveState = {
+      sport: 'polevault',
+      playing: true,
+      progress: 62,
+      slowMoSpeed: 0.25,
+      rafId: null,
+      compareChart: null
+    };
+
+    function renderLiveAnalysis() {
+      const p = LIVE_PRESETS[liveState.sport];
+      document.getElementById('live-header-banner').textContent = p.banner;
+      document.getElementById('lp-name-title').textContent = p.name;
+      document.getElementById('lp-fullname').textContent = p.fullname;
+      document.getElementById('lp-avatar').textContent = p.avatar;
+      document.getElementById('lp-speed').textContent = p.speed;
+      document.getElementById('lp-pb').textContent = p.pb;
+      document.getElementById('lp-angle').textContent = p.angle;
+      document.getElementById('lp-attempt').textContent = p.attempt;
+      document.getElementById('live-insights-text').textContent = p.insight;
+
+      // Update 6 bottom cards
+      p.cards.forEach((c, idx) => {
+        const i = idx + 1;
+        document.getElementById(`lc-t${i}`).textContent = c.title;
+        document.getElementById(`lc-v${i}`).textContent = c.val;
+        drawLiveMiniCard(i, c);
+      });
+
+      // Render Key Metrics Comparison Bar Chart
+      const ctx = document.getElementById('live-compare-chart');
+      if (ctx) {
+        if (liveState.compareChart) liveState.compareChart.destroy();
+        liveState.compareChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: p.compareLabels,
+            datasets: [
+              { label: p.name, data: p.currentVals, backgroundColor: '#a855f7', borderRadius: 4 },
+              { label: 'Season Average', data: p.seasonVals, backgroundColor: '#38bdf8', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', align: 'end', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } }
+            },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { display: false } },
+              y: { min: 0, max: 11, ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { color: 'rgba(148,163,184,0.1)' } }
+            }
+          }
+        });
+      }
+
+      drawLiveCanvases();
+      startLiveLoop();
+    }
+
+    function drawLiveMiniCard(idx, card) {
+      const c = document.getElementById(`lc-spark-${idx}`);
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+
+      if (card.type === 'spark') {
+        const min = Math.min(...card.data) * 0.9, max = Math.max(...card.data) * 1.05;
+        ctx.beginPath();
+        card.data.forEach((v, i) => {
+          const x = 6 + (i / (card.data.length - 1)) * (W - 12);
+          const y = H - 6 - ((v - min) / (max - min)) * (H - 12);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.stroke();
+      } else if (card.type === 'arc' || card.type === 'gauge') {
+        const cx = W / 2, cy = H - 6, r = 28;
+        ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0);
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, Math.PI + Math.PI * card.ratio);
+        ctx.strokeStyle = card.type === 'arc' ? '#facc15' : '#2dd4bf'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+      } else if (card.type === 'vbar') {
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(W/2, H - 6); ctx.lineTo(W/2, 8); ctx.stroke();
+        ctx.fillStyle = '#facc15'; ctx.fillRect(W/2 - 12, 8, 24, 3);
+      } else if (card.type === 'scurve') {
+        ctx.beginPath();
+        ctx.moveTo(8, H - 6);
+        ctx.bezierCurveTo(W * 0.35, H - 6, W * 0.55, 8, W - 8, 8);
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3; ctx.stroke();
+      } else if (card.type === 'clear') {
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(18, 12); ctx.lineTo(W - 18, 12); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(W/2, H - 4); ctx.lineTo(W/2, 16); ctx.stroke();
+      }
+    }
+
+    function drawLiveCanvases() {
+      const prog = liveState.progress / 100;
+      // 1. Main 16:9 Live Screen
+      const mainC = document.getElementById('live-main-canvas');
+      if (mainC) {
+        const ctx = mainC.getContext('2d');
+        const W = mainC.width, H = mainC.height;
+        // Stadium / Lab Gradient Backdrop
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#0c192c');
+        bg.addColorStop(0.55, '#132743');
+        bg.addColorStop(0.72, '#1e293b');
+        bg.addColorStop(0.73, '#7c362c');
+        bg.addColorStop(1, '#4a1d18');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+        // Crowd / Lab Grid lines
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H * 0.72); ctx.stroke(); }
+
+        if (liveState.sport === 'polevault') {
+          // Uprights & Crossbar at 6.10M
+          const barY = H * 0.33;
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(W * 0.24, H * 0.78); ctx.lineTo(W * 0.24, H * 0.16);
+          ctx.moveTo(W * 0.62, H * 0.78); ctx.lineTo(W * 0.62, H * 0.16); ctx.stroke();
+          // Crossbar
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(W * 0.24, barY); ctx.lineTo(W * 0.62, barY); ctx.stroke();
+          // Mat
+          ctx.fillStyle = '#0284c7'; ctx.fillRect(W * 0.28, H * 0.72, W * 0.36, 46);
+
+          // Athlete vault parabola & flexing pole
+          const ax = W * 0.14 + prog * (W * 0.44);
+          const ay = H * 0.68 - Math.sin(prog * Math.PI) * (H * 0.44);
+          const boxX = W * 0.43, boxY = H * 0.74;
+
+          // Flexing pole
+          ctx.strokeStyle = '#eab308'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(boxX, boxY);
+          ctx.quadraticCurveTo(boxX - 45, (boxY + ay) / 2, ax, ay);
+          ctx.stroke();
+
+          // CV Skeleton on Vaulter
+          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ax - 24, ay + 12); ctx.lineTo(ax, ay); ctx.lineTo(ax + 26, ay - 14);
+          ctx.moveTo(ax - 24, ay + 12); ctx.lineTo(ax - 44, ay + 28);
+          ctx.stroke();
+          ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(ax + 32, ay - 18, 10, 0, Math.PI * 2); ctx.fill();
+
+          // 6.10M Callout Tag
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(W * 0.50, barY - 40, 90, 30);
+          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.5; ctx.strokeRect(W * 0.50, barY - 40, 90, 30);
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px JetBrains Mono, monospace';
+          ctx.fillText('6.10M', W * 0.515, barY - 19);
+
+          // Live Clearance Badge
+          if (prog > 0.42 && prog < 0.75) {
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.9)';
+            ctx.fillRect(ax - 45, ay - 52, 92, 24);
+            ctx.fillStyle = '#022c22'; ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillText('CLEAR +8cm', ax - 36, ay - 36);
+          }
+        } else {
+          // VBT / Sprint Live Skeleton View
+          const gx = W * 0.25 + prog * (W * 0.5);
+          const gy = liveState.sport === 'vbt' ? H * 0.65 - Math.sin(prog * Math.PI) * 140 : H * 0.68;
+          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - 90);
+          ctx.moveTo(gx, gy); ctx.lineTo(gx - 28, H * 0.78);
+          ctx.moveTo(gx, gy); ctx.lineTo(gx + 28, H * 0.78);
+          ctx.stroke();
+          ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(gx, gy - 108, 14, 0, Math.PI * 2); ctx.fill();
+          if (liveState.sport === 'vbt') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(gx - 90, gy - 90); ctx.lineTo(gx + 90, gy - 90); ctx.stroke();
+          }
+        }
+      }
+
+      // 2. Slow-Mo Replay Canvas with PiP Inset
+      const repC = document.getElementById('live-replay-canvas');
+      if (repC) {
+        const ctx = repC.getContext('2d');
+        const W = repC.width, H = repC.height;
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#0f172a'); bg.addColorStop(1, '#1e293b');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+        // Crossbar & Vaulter Clearance Close-up
+        const barY = H * 0.58;
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(30, barY); ctx.lineTo(W - 30, barY); ctx.stroke();
+
+        const vx = 80 + prog * (W - 160);
+        const vy = barY - 26 - Math.sin(prog * Math.PI) * 30;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(vx - 30, vy + 10); ctx.lineTo(vx, vy); ctx.lineTo(vx + 28, vy + 14); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(vx + 32, vy + 14, 7, 0, Math.PI * 2); ctx.fill();
+
+        // PiP Picture-in-Picture Top-Right
+        const pipW = 104, pipH = 58, pipX = W - pipW - 10, pipY = 10;
+        ctx.fillStyle = '#090d16'; ctx.fillRect(pipX, pipY, pipW, pipH);
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.5; ctx.strokeRect(pipX, pipY, pipW, pipH);
+        ctx.fillStyle = '#22d3ee'; ctx.font = 'bold 9px JetBrains Mono, monospace';
+        ctx.fillText('SIDE CAM', pipX + 6, pipY + 13);
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(pipX + 12, pipY + 46); ctx.quadraticCurveTo(pipX + 52, pipY + 18, pipX + 90, pipY + 46); ctx.stroke();
+
+        // Replay Badge Bottom-Right
+        ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(W - 76, H - 28, 66, 20);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.fillText('REPLAY', W - 64, H - 14);
+      }
+
+      const sec = Math.floor(prog * 8);
+      const ms = Math.floor((prog * 800) % 100);
+      document.getElementById('live-replay-ts').textContent = `00:00:0${sec}:${String(ms).padStart(2, '0')}`;
+      document.getElementById('live-replay-scrubber').value = Math.round(liveState.progress);
+    }
+
+    function startLiveLoop() {
+      if (liveState.rafId) cancelAnimationFrame(liveState.rafId);
+      const tick = () => {
+        if (state.activeView !== 'liveanalysis' || !liveState.playing) return;
+        liveState.progress += 0.45 * (liveState.slowMoSpeed * 2.2);
+        if (liveState.progress > 100) liveState.progress = 0;
+        drawLiveCanvases();
+        liveState.rafId = requestAnimationFrame(tick);
+      };
+      if (liveState.playing) liveState.rafId = requestAnimationFrame(tick);
+    }
+
+    // Boot App (Start directly on Live Analysis & Replay Single Page)
     window.addEventListener('DOMContentLoaded', () => {
       bindAllEvents();
       lucide.createIcons();
-      navigateTo('dashboard');
+      navigateTo('liveanalysis');
     });
   </script>
 </body>
